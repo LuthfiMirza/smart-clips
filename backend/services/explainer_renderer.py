@@ -25,14 +25,18 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import edge_tts
 import websockets
+from google import genai
 
 from backend.config import FRONTEND_DIR, STORIES_DIR
 from backend.database import (
     get_affiliate_product,
     get_brand_profile,
     get_explainer_story,
+    get_setting,
     update_explainer_story,
 )
+
+DEMO_3D_ASSETS_DIR = STORIES_DIR / "demo_3d_assets"
 
 CHROME_CANDIDATES = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -197,16 +201,108 @@ def _build_mixed_audio_track(
     return total_dur
 
 
+def _encode_file_data_uri(path: Path) -> str:
+    if not path.exists() or not path.is_file():
+        return ""
+    ext = path.suffix.lower().lstrip(".")
+    mime = "image/jpeg" if ext in ("jpg", "jpeg") else ("image/webp" if ext == "webp" else "image/png")
+    b64 = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{b64}"
+
+
 def _encode_product_data_uri(product: Optional[Dict[str, Any]]) -> str:
     if not product or not product.get("image_path"):
         return ""
-    p = Path(product["image_path"])
-    if not p.exists() or not p.is_file():
+    return _encode_file_data_uri(Path(product["image_path"]))
+
+
+def generate_scene_ai_image(
+    prompt: str,
+    out_path: Path,
+    gemini_api_key: str,
+    model: str = "gemini-nano-banana-2.1",
+) -> Optional[Path]:
+    """Generate a 9:16 photorealistic 3D dark-studio render using Gemini Nano Banana 2.1 (Interactions API)."""
+    if not gemini_api_key or not gemini_api_key.strip() or not prompt.strip():
+        return None
+    if out_path.exists() and out_path.stat().st_size > 10_000:
+        return out_path
+    try:
+        client = genai.Client(api_key=gemini_api_key.strip())
+        interaction = client.interactions.create(
+            model=model,
+            input=prompt.strip(),
+            response_format={
+                "type": "image",
+                "mime_type": "image/jpeg",
+                "aspect_ratio": "9:16",
+                "image_size": "1K",
+            },
+        )
+        generated_image = getattr(interaction, "output_image", None)
+        if generated_image and getattr(generated_image, "data", None):
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(base64.b64decode(generated_image.data))
+            return out_path
+    except Exception as exc:
+        print(f"[Explainer AI 3D Image] Fallback to local 3D WebGL ({exc})")
+    return None
+
+
+def _resolve_scene_visual_asset(
+    story_topic: str,
+    sc: Dict[str, Any],
+    scene_idx: int,
+    work_dir: Path,
+    gemini_api_key: str,
+    has_product_photo: bool,
+) -> str:
+    """
+    Hybrid Realism Visual Resolver:
+      1. Skip `grid_400` (always uses interactive 400-unit Three.js 3D matrix)
+         and skip `product_card` if user already uploaded a real product photo.
+      2. Reuse cached AI 3D image in `work_dir` if already generated.
+      3. Generate fresh photorealistic 3D studio render via Gemini Nano Banana 2.1 if API key is set.
+      4. Use bundled photorealistic demo 3D studio assets for charger/adaptor/kabel topics.
+      5. Otherwise return "" -> triggers upgraded Rounded Three.js + Procedural PCB HD WebGL fallback!
+    """
+    motif = (sc.get("visual_motif") or "").lower().strip()
+    if motif == "grid_400":
         return ""
-    ext = p.suffix.lower().lstrip(".")
-    mime = "image/jpeg" if ext in ("jpg", "jpeg") else ("image/webp" if ext == "webp" else "image/png")
-    b64 = base64.b64encode(p.read_bytes()).decode("ascii")
-    return f"data:{mime};base64,{b64}"
+    if motif == "product_card" and has_product_photo:
+        return ""
+
+    # 1. Cached scene render
+    for ext in ("jpg", "png", "webp"):
+        cached = work_dir / f"scene_{scene_idx:02d}_ai.{ext}"
+        if cached.exists() and cached.stat().st_size > 10_000:
+            return _encode_file_data_uri(cached)
+
+    # 2. Live Gemini Nano Banana 2.1 generation when API key is configured
+    vprompt = (sc.get("visual_prompt") or "").strip()
+    if gemini_api_key and vprompt:
+        gen_path = generate_scene_ai_image(vprompt, work_dir / f"scene_{scene_idx:02d}_ai.jpg", gemini_api_key)
+        if gen_path:
+            return _encode_file_data_uri(gen_path)
+
+    # 3. Bundled photorealistic 3D studio assets for charger / kabel / adaptor demo topics
+    low_topic = (story_topic or "").lower()
+    is_charger_topic = any(k in low_topic for k in ("charger", "kabel", "adaptor", "casan", "iphone", "mfi", "ugreen", "1 mm"))
+    if is_charger_topic and DEMO_3D_ASSETS_DIR.exists():
+        demo_map = {
+            "circuit_danger": "cutaway_pcb.jpg",
+            "voltage_flow": "powerstrip_xray.jpg",
+            "gap_compare": "cutaway_pcb.jpg",
+            "charging_curve": "iphone_charge.jpg",
+            "share_cta": "iphone_charge.jpg",
+        }
+        fname = demo_map.get(motif)
+        if fname:
+            asset = DEMO_3D_ASSETS_DIR / fname
+            if asset.exists():
+                return _encode_file_data_uri(asset)
+
+    return ""
 
 
 async def _capture_3d_webgl_to_mp4_async(
@@ -291,7 +387,7 @@ async def _capture_3d_webgl_to_mp4_async(
                 await asyncio.sleep(0.1)
 
             cfg_json = json.dumps(stage_config, ensure_ascii=False)
-            init_res = await cdp("Runtime.evaluate", {"expression": f"window.initStage({cfg_json})"})
+            init_res = await cdp("Runtime.evaluate", {"expression": f"window.initStage({cfg_json})", "awaitPromise": True})
             if init_res.get("result", {}).get("exceptionDetails"):
                 raise RuntimeError(f"3D Stage init error: {init_res['result']['exceptionDetails']}")
 
@@ -320,11 +416,13 @@ async def _capture_3d_webgl_to_mp4_async(
 
             total_frames = max(RENDER_FPS * 3, int(round(total_dur * RENDER_FPS)))
             scenes_cfg = stage_config["scenes"]
-            # Pick 3 visual inspection moments (Hook, Mid/Grid, Product Showcase)
+            # Pick 4 visual inspection moments (Hook Cutaway, Flow X-Ray, 400-Unit Matrix, Product Showcase)
+            flow_idx = min(len(scenes_cfg) - 1, 1)
             mid_idx = min(len(scenes_cfg) - 1, 3)
             prod_idx = max(0, len(scenes_cfg) - 2)
             snap_frames = {
                 int(round((scenes_cfg[0]["t_start"] + min(2.2, scenes_cfg[0]["duration"] * 0.5)) * RENDER_FPS)): out_mp4.parent / "preview_hook.jpg",
+                int(round((scenes_cfg[flow_idx]["t_start"] + scenes_cfg[flow_idx]["duration"] * 0.55) * RENDER_FPS)): out_mp4.parent / "preview_flow.jpg",
                 int(round((scenes_cfg[mid_idx]["t_start"] + scenes_cfg[mid_idx]["duration"] * 0.65) * RENDER_FPS)): out_mp4.parent / "preview_mid.jpg",
                 int(round((scenes_cfg[prod_idx]["t_start"] + scenes_cfg[prod_idx]["duration"] * 0.55) * RENDER_FPS)): out_mp4.parent / "preview_product.jpg",
             }
@@ -409,10 +507,15 @@ def render_explainer_story_video(story_id: str) -> Dict[str, Any]:
             status_message="🎙️ Membuat narasi suara Indonesia + timestamp kata-per-kata (Edge-TTS)...",
         )
 
-        # 1. Generate per-scene Indonesian Voiceover + Exact WordBoundary Timestamps
+        # 1. Generate per-scene Indonesian Voiceover + Exact WordBoundary Timestamps + Hybrid 3D Assets
+        gemini_api_key = get_setting("gemini_api_key", "").strip()
+        product_photo_uri = _encode_product_data_uri(product)
+        story_topic_text = f"{story.get('topic', '')} {story.get('title', '')}"
+
         scene_mp3s: List[Tuple[Path, float]] = []
         stage_scenes: List[Dict[str, Any]] = []
         cursor = 0.0
+        ai_img_count = 0
 
         for idx, sc in enumerate(scenes, start=1):
             mp3_path = work_dir / f"scene_{idx:02d}.mp3"
@@ -420,24 +523,43 @@ def render_explainer_story_video(story_id: str) -> Dict[str, Any]:
             vo_dur, words = synthesize_scene_voiceover_and_words(narration, voice, rate, mp3_path)
             sc_dur = round(vo_dur + SCENE_PAUSE_SEC, 3)
 
+            if gemini_api_key and (sc.get("visual_prompt") or "").strip() and (sc.get("visual_motif") or "").lower() != "grid_400":
+                update_explainer_story(
+                    story_id,
+                    progress=min(17, 8 + idx),
+                    status_message=f"🎨 Membuat visual 3D fotorealistis adegan {idx}/{len(scenes)} (Gemini Nano Banana 2.1)...",
+                )
+
+            img_uri = _resolve_scene_visual_asset(
+                story_topic=story_topic_text,
+                sc=sc,
+                scene_idx=idx,
+                work_dir=work_dir,
+                gemini_api_key=gemini_api_key,
+                has_product_photo=bool(product_photo_uri),
+            )
+            if img_uri:
+                ai_img_count += 1
+
             scene_mp3s.append((mp3_path, sc_dur))
             sc_copy = dict(sc)
             sc_copy["t_start"] = round(cursor, 3)
             sc_copy["t_end"] = round(cursor + sc_dur, 3)
             sc_copy["duration"] = sc_dur
             sc_copy["words"] = words
+            sc_copy["image_data_uri"] = img_uri
             stage_scenes.append(sc_copy)
             cursor += sc_dur
 
         update_explainer_story(
             story_id,
             progress=18,
-            status_message="🎵 Mixing audio narasi + backsound dark-studio halus...",
+            status_message=f"🎵 Mixing audio narasi + menyiapkan {ai_img_count} aset 3D fotorealistis + 3D WebGL...",
         )
         full_audio = work_dir / "full_audio.m4a"
         total_dur = _build_mixed_audio_track(scene_mp3s, full_audio)
 
-        # 2. Build Stage Config JSON for Three.js 3D WebGL Renderer
+        # 2. Build Stage Config JSON for Hybrid Photorealistic 3D + Three.js WebGL Renderer
         prod_payload = None
         if product:
             kp = []
@@ -450,7 +572,7 @@ def render_explainer_story_video(story_id: str) -> Dict[str, Any]:
                 "price_text": product.get("price_text", ""),
                 "badge_text": product.get("badge_text", "CERTIFIED"),
                 "key_points": kp,
-                "image_data_uri": _encode_product_data_uri(product),
+                "image_data_uri": product_photo_uri,
             }
 
         stage_config = {
