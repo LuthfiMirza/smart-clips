@@ -513,6 +513,26 @@
                 </div>
               </div>
 
+              <!-- Campaign Compliance Preset Banner -->
+              <div class="rounded-xl border border-brand-200 bg-brand-50/60 p-4 dark:border-brand-500/30 dark:bg-brand-500/10 space-y-2.5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div class="text-sm font-semibold text-gray-800 dark:text-white">Campaign Payout Preset (Watermark + Outro + Hashtag Wajib)</div>
+                    <p class="text-xs text-gray-600 dark:text-gray-300">Otomatis tempel Watermark tengah Safe-Zone, Outro resmi di akhir tanpa efek, Hashtag urut, dan Filter anti-kata kasar.</p>
+                  </div>
+                  <select x-model="form.campaign_preset" class="ta-input h-10 sm:w-72 rounded-lg border border-brand-300 bg-white px-3 text-xs font-semibold text-gray-800 dark:border-brand-500/40 dark:bg-gray-900 dark:text-white">
+                    <option value="motionklip_windah_gtavi">Motion Klip — Windah GTA VI (Wajib Rule)</option>
+                    <option value="none">Tanpa Campaign (Bebas)</option>
+                  </select>
+                </div>
+                <div x-show="form.campaign_preset === 'motionklip_windah_gtavi'" class="flex flex-wrap gap-2 pt-1 text-[11px] font-medium text-brand-700 dark:text-brand-300">
+                  <span class="rounded-full bg-white/90 px-2.5 py-0.5 border border-brand-200 dark:bg-gray-900/70 dark:border-brand-500/30">&#10003; Watermark Safe-Zone Tengah</span>
+                  <span class="rounded-full bg-white/90 px-2.5 py-0.5 border border-brand-200 dark:bg-gray-900/70 dark:border-brand-500/30">&#10003; Outro Resmi 4s di Akhir (Tanpa Efek)</span>
+                  <span class="rounded-full bg-white/90 px-2.5 py-0.5 border border-brand-200 dark:bg-gray-900/70 dark:border-brand-500/30">&#10003; #windahbasudara #GTAVI #windahGTAVI #motionklip #ezklip</span>
+                  <span class="rounded-full bg-white/90 px-2.5 py-0.5 border border-brand-200 dark:bg-gray-900/70 dark:border-brand-500/30">&#10003; Filter Anti-Kata Kasar / SARA</span>
+                </div>
+              </div>
+
               <!-- Dropdown Controls -->
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
@@ -1012,6 +1032,6 @@
     </div>
   </dialog>
 
-  <script src="/static/js/app.js?v=20261129-gta"></script>
+  <script src="/static/js/app.js?v=20261129-mklp"></script>
 </body>
 </html>
