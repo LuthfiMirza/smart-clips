@@ -70,6 +70,26 @@ VIRAL_CATEGORIES: Dict[str, Dict[str, Any]] = {
         "default_hook": "FAKTA YANG JARANG ORANG TAHU!",
         "category_label": "insight",
     },
+    "gta_mission": {
+        "keywords": {
+            "misi": 12, "mission": 13, "side mission": 15, "side quest": 15,
+            "main quest": 15, "misi utama": 15, "misi sampingan": 15, "misi opsional": 13,
+            "kelar misinya": 13, "misi baru": 12, "epic mission": 15, "cutscene": 11,
+            "objective": 12, "target": 8, "checkpoint": 10, "mission passed": 14,
+            "mission failed": 14, "gagal misi": 13, "ulang misi": 12,
+            "jason": 9, "lucia": 9, "vice city": 8, "leonida": 8,
+            "rampok": 11, "ngerampok": 12, "heist": 14, "brankas": 11, "sandera": 11,
+            "nyolong": 10, "bobol": 11, "menyusup": 10, "stealth": 10,
+            "polisi": 10, "ketahuan": 10, "dikejar": 11, "kabur": 9, "lolos": 10,
+            "tembak": 11, "nembak": 11, "ditembak": 11, "tembak-tembakan": 13,
+            "bunuh": 9, "perang": 10, "diserang": 11, "meledak": 11, "bom": 10,
+            "busted": 13, "wasted": 13, "ketangkep": 11, "boss": 10, "kartel": 10,
+            "geng": 9, "ribut": 9, "berantem": 9, "ngejar": 10, "buntutin": 10,
+            "nipu": 9, "jebakan": 10, "cair": 10,
+        },
+        "default_hook": "MISI GTA PALING PECAH!",
+        "category_label": "mission",
+    },
 }
 
 BORING_FILLER_PHRASES = [
@@ -83,6 +103,17 @@ BORING_FILLER_PHRASES = [
     "tunggu bentar",
     "kita gym dulu",
     "baru seadanya sih",
+]
+
+GTA_NON_MISSION_FILLER = [
+    "ganti baju dulu",
+    "beli baju dulu",
+    "cukur rambut",
+    "cek donasi",
+    "terima kasih saweria",
+    "keliling kota doang",
+    "setting grafik",
+    "tunggu loading",
 ]
 
 
@@ -145,28 +176,43 @@ def _craft_dynamic_hook_and_title(
     full_text = " ".join(str(s.get("text", "")).strip() for s in window_segs).strip()
     low = full_text.lower()
 
-    # Custom high-precision hook banner rules for iconic moments
-    if "dolar kuning" in low or ("password" in low and "bocil" in low):
+    # Custom high-precision hook banner rules for iconic GTA missions & funny moments
+    if "epic mission" in low or (("tembak" in low or "ditembak" in low or "perang" in low) and ("misi" in low or "mission" in low or "bunuh" in low)):
+        hook_banner = "MISI TEMBAK-TEMBAKAN PALING EPIC!"
+        title_prefix = "Misi GTA Pecah Banget:"
+    elif "side quest" in low or "side mission" in low or "misi opsional" in low or "misi sampingan" in low:
+        hook_banner = "SIDE MISSION GTA PALING ABSURD!"
+        title_prefix = "Side Mission Kocak di GTA:"
+    elif "kelar misinya" in low or "mission passed" in low:
+        hook_banner = "MISI SELESAI MALAH PLOT TWIST?!"
+        title_prefix = "Ending Misi GTA Paling Kocak:"
+    elif "dolar kuning" in low or ("password" in low and "bocil" in low):
         hook_banner = "KENA TROLL BOCIL DOLAR KUNING?!"
         title_prefix = "Ngakak! Kena Prank Bocil Live Chat:"
     elif "greget" in low or "gereget" in low or "main sendiri" in low:
-        hook_banner = "EMOSI ROASTING BOCIL GREGET!"
+        hook_banner = "MISI RAMPOK + ROASTING BOCIL!"
         title_prefix = "Auto Emosi Baca Komen Bocil Greget:"
     elif ("kosmetik" in low or "cosmetik" in low or "respray" in low) and "bocil" in low:
         hook_banner = "DEBAT PANAS VS BOCIL LIVE CHAT!"
         title_prefix = "Momen Kocak Debat Sama Bocil Chat:"
+    elif "ngadi-ngadi" in low or "nge-cheat" in low or "ngcheat" in low:
+        hook_banner = "AUTO NGEGAS! BOCIL NGADI-NGADI!"
+        title_prefix = "Ngakak! Streamer Ngegas ke Bocil Chat:"
     elif "diserang" in low or "mekanik gocek" in low or "parkir situ" in low:
-        hook_banner = "PANIK TIBA-TIBA DISERANG?!"
+        hook_banner = "PANIK DISERANG & MEKANIK GOCEK!"
         title_prefix = "Panik Diserang & Mekanik Gocek:"
-    elif "polisi" in low and ("ketahuan" in low or "lolos" in low or "motor" in low):
-        hook_banner = "DETIK-DETIK LOLOS DARI POLISI!"
-        title_prefix = "Tegang! Panik Dikejar Polisi:"
+    elif "polisi" in low and ("bannya" in low or "nembak" in low or "ketahuan" in low or "lolos" in low or "kabur" in low):
+        hook_banner = "PANIK DIKEJAR POLISI SAAT MISI!"
+        title_prefix = "Tegang! Kejar-Kejaran Polisi di GTA:"
     elif "scam" in low or "hiu" in low or "caper" in low:
         hook_banner = "KENA SCAM BOCIL LIVE CHAT?!"
         title_prefix = "Kena Jebakan Batman Bocil Chat:"
     elif "solaria" in low or "nasi padang" in low or "paela" in low:
         hook_banner = "MOMEN RANDOM PALING ABSURD!"
         title_prefix = "Reaksi Absurd Paling Ngakak:"
+    elif "jason" in low or "lucia" in low or "rampok" in low or "ngerampok" in low:
+        hook_banner = "AKSI MISI GTA PALING GOKIL!"
+        title_prefix = "Momen Seru Misi GTA:"
     else:
         hook_banner = VIRAL_CATEGORIES.get(cat_key, VIRAL_CATEGORIES["shock_panic"])["default_hook"]
         title_prefix = "Momen Paling Pecah:"
@@ -242,6 +288,8 @@ def score_multimodal_viral_windows(
         low = full_txt.lower()
         if any(bp in low for bp in BORING_FILLER_PHRASES):
             continue
+        if content_type == "gta_mission" and any(nf in low for nf in GTA_NON_MISSION_FILLER):
+            continue
 
         word_cnt = len(low.split())
         wps = word_cnt / max(1.0, float(target_dur))
@@ -263,6 +311,20 @@ def score_multimodal_viral_windows(
                     if kw in open_txt:
                         sc += pts * 0.75  # Strong opening hook bonus!
             cat_scores[cat_key] = sc
+
+        # Special GTA Mission + Momen Kocak Mode:
+        # Strongly prioritize windows that have Active GTA Mission signals AND/OR Comedy/Roast signals!
+        mission_sc = cat_scores.get("gta_mission", 0.0) + cat_scores.get("action_chase", 0.0) * 0.6
+        comedy_sc = cat_scores.get("rage_roast", 0.0) + cat_scores.get("comedy_absurd", 0.0) + cat_scores.get("shock_panic", 0.0) * 0.5
+        if content_type == "gta_mission":
+            # Must be EITHER an active mission moment (mission_sc >= 14) OR an ultra-funny streamer moment (comedy_sc >= 30)
+            if mission_sc < 14.0 and comedy_sc < 30.0:
+                continue
+            # Synergy bonus when BOTH Active Mission AND Momen Kocak happen together!
+            if mission_sc >= 14.0 and comedy_sc >= 12.0:
+                cat_scores["gta_mission"] = cat_scores.get("gta_mission", 0.0) + 28.0
+            elif mission_sc >= 18.0:
+                cat_scores["gta_mission"] = cat_scores.get("gta_mission", 0.0) + 16.0
 
         best_cat = max(cat_scores, key=cat_scores.get)
         lex_total = sum(cat_scores.values())
@@ -460,8 +522,12 @@ def find_viral_highlights(
     """
     detected_type = (
         content_type
-        if content_type in ("podcast", "gaming")
-        else ("gaming" if chat_spikes or "game" in video_title.lower() or "gta" in video_title.lower() else "podcast")
+        if content_type in ("podcast", "gaming", "gta_mission")
+        else (
+            "gta_mission"
+            if ("gta" in video_title.lower() or "vice city" in video_title.lower() or "grand theft auto" in video_title.lower())
+            else ("gaming" if chat_spikes or "game" in video_title.lower() else "podcast")
+        )
     )
 
     pre_scored_clips = score_multimodal_viral_windows(
@@ -502,8 +568,8 @@ Pilih **{clip_count} KLIP PALING PECAH, LUCU, EMOSI, ATAU TEGANG** dari video be
 === ATURAN WAJIB VIRAL & HOOK 0:00 ===
 1. **DETIK 0:00 WAJIB LANGSUNG HOOK!** Jangan pernah memulai klip dari kalimat basa-basi atau jalan santai. `start_time` harus tepat di kalimat pemicu emosi/roasting/panik/pertanyaan mengejutkan!
 2. Prioritaskan momen:
-   - Streamer kena troll/prank bocil live chat, emosi roasting komentar lucu, dolar kuning, atau debat kocak.
-   - Momen panik dikejar polisi, diserang mendadak, mekanik gocek, atau clutch lolos di detik terakhir.
+   - {"KHUSUS MODE GTA MISSION + KOCAK: HANYA pilih saat streamer sedang menjalankan MISI UTAMA (Main Mission), SIDE MISSION / Side Quest, Perampokan/Heist, Kejaran Polisi, Cutscene Story penting, atau Momen Kocak/Fail/Roasting Bocil saat misi! TOLAK mentah-mentah adegan jalan-jalan free-roam biasa, ganti baju, cukur rambut, atau baca donasi!" if detected_type == "gta_mission" else "Streamer kena troll/prank bocil live chat, emosi roasting komentar lucu, dolar kuning, atau debat kocak."}
+   - Momen panik dikejar polisi, diserang mendadak, mekanik gocek, tembak-tembakan epic, atau clutch lolos di detik terakhir.
    - Jangan pilih segmen jalan-jalan biasa, setting game, atau obrolan datar.
 3. Buat `hook_text` (3-5 kata HURUF KAPITAL yang spesifik & bikin penasaran untuk banner atas video, JANGAN gunakan kalimat generik "TONTON SAMPAI HABIS!").
 4. Buat `title` yang mengutip punchline paling lucu/tegang di klip tersebut.
