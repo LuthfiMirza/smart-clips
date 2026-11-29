@@ -15,6 +15,7 @@ import numpy as np
 
 from google import genai
 from backend.models import HighlightCandidate, HighlightPlan
+from backend.services.campaign_presets import get_campaign_preset, is_brand_safe_text
 
 # Multi-category Indonesian & English Streamer/Podcast Viral Lexicon
 VIRAL_CATEGORIES: Dict[str, Dict[str, Any]] = {
@@ -254,12 +255,18 @@ def score_multimodal_viral_windows(
     min_duration: int = 25,
     max_duration: int = 50,
     content_type: str = "auto",
+    campaign_preset: str = "none",
 ) -> List[HighlightCandidate]:
     """
     Slide a window across the entire stream, fuse Sustained Audio Z-Score + Viral Lexicon +
     Repetition + Opening Hook Strength + Live Chat Spikes, and snap start_time directly
     to the exact hook sentence so second 0:00 is immediately exciting!
     """
+    preset = get_campaign_preset(campaign_preset)
+    strict_brand_safe = bool(preset.get("strict_brand_safe"))
+    required_hashtags = list(preset.get("required_hashtags") or [])
+    caption_mentions = str(preset.get("caption_mentions") or "").strip()
+
     target_dur = min(max_duration, max(min_duration, 36))
     n_sec = max(int(duration), int(segments[-1]["end"]) if segments else 120)
     z_1s = _extract_z_timeline(audio_spikes, float(n_sec))
@@ -289,6 +296,9 @@ def score_multimodal_viral_windows(
         if any(bp in low for bp in BORING_FILLER_PHRASES):
             continue
         if content_type == "gta_mission" and any(nf in low for nf in GTA_NON_MISSION_FILLER):
+            continue
+        # Strict Campaign Brand-Safe Rule: reject any clip containing profanity, insults, or SARA!
+        if strict_brand_safe and not is_brand_safe_text(full_txt):
             continue
 
         word_cnt = len(low.split())
@@ -460,11 +470,18 @@ def score_multimodal_viral_windows(
         )
 
         cat_label = VIRAL_CATEGORIES.get(win["best_cat"], {}).get("category_label", "highlight")
-        hashtags = (
-            ["gamingindonesia", "windahbasudara", "gtavi", "streamer", "kocak", "fyp", "reels"]
-            if content_type != "podcast"
-            else ["podcastindonesia", "clips", "viral", "fyp", "reels", "edukasi"]
-        )
+        if required_hashtags:
+            hashtags = list(required_hashtags)
+        else:
+            hashtags = (
+                ["gamingindonesia", "windahbasudara", "gtavi", "streamer", "kocak", "fyp", "reels"]
+                if content_type != "podcast"
+                else ["podcastindonesia", "clips", "viral", "fyp", "reels", "edukasi"]
+            )
+        if caption_mentions and caption_mentions not in caption:
+            caption = f"{caption} {caption_mentions}"
+        if strict_brand_safe:
+            reason = f"{reason} • ✅ Brand-Safe (Bebas Kata Kasar/SARA)"
 
         results.append(
             HighlightCandidate(
@@ -512,6 +529,7 @@ def find_viral_highlights(
     clip_count: int = 5,
     min_duration: int = 25,
     max_duration: int = 65,
+    campaign_preset: str = "none",
 ) -> HighlightPlan:
     """
     Multi-Factor Viral Director V2:
@@ -520,12 +538,21 @@ def find_viral_highlights(
     2. If Gemini API Key is configured, passes those top pre-scored candidate moments +
        transcript to Gemini 4 Hydrogen (Interactions API) for even sharper editorial polish.
     """
+    preset = get_campaign_preset(campaign_preset)
+    required_hashtags = list(preset.get("required_hashtags") or [])
+    strict_brand_safe = bool(preset.get("strict_brand_safe"))
+
     detected_type = (
         content_type
         if content_type in ("podcast", "gaming", "gta_mission")
         else (
             "gta_mission"
-            if ("gta" in video_title.lower() or "vice city" in video_title.lower() or "grand theft auto" in video_title.lower())
+            if (
+                campaign_preset == "motionklip_windah_gtavi"
+                or "gta" in video_title.lower()
+                or "vice city" in video_title.lower()
+                or "grand theft auto" in video_title.lower()
+            )
             else ("gaming" if chat_spikes or "game" in video_title.lower() else "podcast")
         )
     )
@@ -539,6 +566,7 @@ def find_viral_highlights(
         min_duration=min_duration,
         max_duration=max_duration,
         content_type=detected_type,
+        campaign_preset=campaign_preset,
     )
 
     if not gemini_api_key or not gemini_api_key.strip():
@@ -552,6 +580,16 @@ def find_viral_highlights(
         [c.model_dump() for c in pre_scored_clips[:10]], ensure_ascii=False, indent=2
     )
     transcript_text = _format_transcript_for_llm(segments)
+
+    campaign_rules_block = ""
+    if strict_brand_safe:
+        req_tag_str = " ".join(required_hashtags)
+        campaign_rules_block = (
+            f"\n6. **ATURAN WAJIB CAMPAIGN ({preset['name']}):**\n"
+            f"   - DILARANG KERAS memilih segmen yang mengandung kata kasar/umpatan/hinaan/SARA/narasi negatif terhadap pihak atau brand lain!\n"
+            f"   - Pastikan adegan menampilkan gameplay GTA VI + Windah Basudara.\n"
+            f"   - WAJIB gunakan urutan hashtag persis: {req_tag_str}\n"
+        )
 
     prompt = f"""Kamu adalah Senior Viral TikTok & Instagram Reels Editor untuk streamer dan podcaster top Indonesia (seperti Windah Basudara, Deddy Corbuzier, MiawAug).
 
@@ -573,7 +611,7 @@ Pilih **{clip_count} KLIP PALING PECAH, LUCU, EMOSI, ATAU TEGANG** dari video be
    - Jangan pilih segmen jalan-jalan biasa, setting game, atau obrolan datar.
 3. Buat `hook_text` (3-5 kata HURUF KAPITAL yang spesifik & bikin penasaran untuk banner atas video, JANGAN gunakan kalimat generik "TONTON SAMPAI HABIS!").
 4. Buat `title` yang mengutip punchline paling lucu/tegang di klip tersebut.
-5. Durasi tiap klip wajib antara {min_duration} sampai {max_duration} detik dan tidak tumpang tindih.
+5. Durasi tiap klip wajib antara {min_duration} sampai {max_duration} detik dan tidak tumpang tindih.{campaign_rules_block}
 """
 
     try:
@@ -595,6 +633,15 @@ Pilih **{clip_count} KLIP PALING PECAH, LUCU, EMOSI, ATAU TEGANG** dari video be
             if et - st >= 12.0:
                 c.start_time = round(st, 2)
                 c.end_time = round(et, 2)
+                if strict_brand_safe:
+                    seg_txt = " ".join(
+                        str(s.get("text", "")) for s in segments
+                        if float(s.get("end", 0)) > st and float(s.get("start", 0)) < et
+                    )
+                    if not is_brand_safe_text(seg_txt) or not is_brand_safe_text(c.title) or not is_brand_safe_text(c.caption):
+                        continue
+                if required_hashtags:
+                    c.hashtags = list(required_hashtags)
                 valid_clips.append(c)
         if valid_clips:
             plan.clips = sorted(valid_clips, key=lambda x: x.virality_score, reverse=True)[:clip_count]
