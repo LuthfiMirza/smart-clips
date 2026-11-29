@@ -357,7 +357,8 @@ async def _capture_3d_webgl_to_mp4_async(
                         )
 
             ff_proc.stdin.close()
-            _, ff_err = ff_proc.communicate(timeout=180)
+            ff_proc.wait(timeout=180)
+            ff_err = ff_proc.stderr.read() if ff_proc.stderr else b""
             if ff_proc.returncode != 0:
                 raise RuntimeError(f"FFmpeg 3D pipe error: {ff_err.decode('utf-8', errors='ignore')[-400:]}")
     finally:
