@@ -114,39 +114,51 @@ class CreateBrandProfileRequest(BaseModel):
 
 class StoryScene(BaseModel):
     scene_no: int = Field(..., ge=1, le=20)
-    scene_type: str = Field(..., description="'illustration' | 'dossier' | 'timeline' | 'product_showcase'")
-    header_title: str = Field(..., description="Short bold uppercase documentary header (e.g. 'KASUS NYATA', 'ANALISIS TEKNIS')")
-    header_subtitle: str = Field(..., description="Short typewriter subheader (e.g. 'FAKTA LAPANGAN · INDONESIA')")
-    narration: str = Field(..., description="Natural dramatic Indonesian narrator lines for this scene (12-22 words)")
-    bullet_points: List[str] = Field(default_factory=list, description="2-4 short facts for dossier/timeline/product cards")
-    visual_motif: str = Field("city_night", description="SVG motif fallback: house_night | tech_device | health_body | shield_home | dossier_doc | timeline_cards | warning_spark | product_spot")
-    visual_prompt: str = Field("", description="English 2D flat editorial illustration prompt for Gemini Nano Banana 2.1")
+    scene_type: str = Field(..., description="hook | setup | comparison | stat_grid | tech_curve | chip_shield | product_showcase | cta")
+    header_title: str = Field(..., description="Short bold uppercase callout label (e.g. 'CELAH 1 MM', 'TES LAB 400 CHARGER')")
+    header_subtitle: str = Field("", description="Short subheader / source label (e.g. 'Ken Shirriff · Teardown')")
+    narration: str = Field(..., description="Natural spoken Indonesian narration for this scene (10-24 words)")
+    highlight_word: str = Field("", description="1-2 words from narration to frame inside the @hasyaapp Figma blue selection box")
+    stat_value: str = Field("", description="Optional big bold metric value (e.g. '300 V', '3 / 400', '1 mm', 'Rp279.000')")
+    stat_label: str = Field("", description="Optional short caption under stat_value")
+    compare_left: str = Field("", description="Optional left comparison card text")
+    compare_right: str = Field("", description="Optional right comparison card text")
+    bullet_points: List[str] = Field(default_factory=list, description="2-4 short facts for specs/protection/product cards")
+    visual_motif: str = Field("circuit_danger", description="circuit_danger | voltage_flow | gap_compare | grid_400 | charging_curve | chip_shield | product_card | share_cta")
+    visual_prompt: str = Field("", description="Optional English 3D dark-studio prompt for Gemini Imagen / Nano Banana")
 
 
 class StoryboardPlan(BaseModel):
-    title: str = Field(..., description="Catchy documentary title in Indonesian")
+    title: str = Field(..., description="Catchy explainer title in Indonesian")
     hook_summary: str = Field(..., description="1-sentence opening hook")
-    caption: str = Field(..., description="Engaging social media caption with source note & soft CTA")
+    caption: str = Field(..., description="Engaging social media caption with source note & soft affiliate CTA")
     hashtags: List[str] = Field(..., description="5 to 8 relevant hashtags")
-    scenes: List[StoryScene] = Field(..., description="Ordered list of 6 to 10 documentary scenes")
+    scenes: List[StoryScene] = Field(..., description="Ordered list of 6 to 10 explainer scenes")
 
 
 class GenerateStoryboardRequest(BaseModel):
-    brand_id: str
+    brand_id: str = "acc_tech"
     topic: str
     reference_notes: str = ""
     product_id: Optional[str] = None
-    scene_count: int = Field(8, ge=4, le=12)
-    visual_mode: str = Field("auto_hybrid", description="auto_hybrid | dossier_vector | ai_illustrations")
+    scene_count: int = Field(8, ge=4, le=10)
+    visual_style: str = Field("hasya_dark_studio", description="hasya_dark_studio | editorial_dossier")
 
 
 class UpdateStoryScenesRequest(BaseModel):
     title: Optional[str] = None
     caption: Optional[str] = None
     hashtags: Optional[str] = None
-    visual_mode: Optional[str] = None
-    voice_name: Optional[str] = None
-    voice_rate: Optional[str] = None
+    visual_style: Optional[str] = None
     scenes: Optional[List[StoryScene]] = None
+
+
+class CreateAffiliateProductRequest(BaseModel):
+    brand_id: str = "acc_tech"
+    name: str
+    price_text: str = ""
+    key_points: List[str] = Field(default_factory=list)
+    affiliate_url: str = ""
+    badge_text: str = "Rekomendasi Aman"
 
 
