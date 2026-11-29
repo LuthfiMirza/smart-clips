@@ -45,19 +45,20 @@ VIRAL_CATEGORIES: Dict[str, Dict[str, Any]] = {
     "shock_panic": {
         "keywords": {
             "anjir": 7, "anjay": 6, "astaga": 8, "buset": 8, "gila": 6, "parah": 6,
-            "sumpah": 7, "kaget": 9, "mati": 7, "meledak": 9, "tabrak": 8, "mampus": 9,
-            "wasted": 10, "ya tuhan": 8, "ya ampun": 8, "tolong": 8, "awas": 7,
-            "panik": 10, "bahaya": 7, "kok bisa": 8, "apa itu": 7, "jumpscare": 10,
-            "setan": 8, "hantu": 8, "misteri": 6, "cabut": 7, "keder": 8,
+            "sumpah": 7, "kaget": 10, "mati": 7, "meledak": 9, "tabrak": 8, "mampus": 9,
+            "wasted": 11, "ya tuhan": 8, "ya ampun": 8, "tolong": 8, "awas": 7,
+            "panik": 10, "bahaya": 7, "kok bisa": 8, "apa itu": 7, "jumpscare": 12,
+            "cabut": 7, "keder": 8, "deg-degan": 9, "degdegan": 9, "[berteriak]": 13,
         },
         "default_hook": "PANIK GAK KETULUNGAN!",
         "category_label": "reaction",
     },
     "comedy_absurd": {
         "keywords": {
-            "kocak": 9, "ngakak": 9, "wkwk": 8, "haha": 6, "lucu": 7, "absurd": 9,
-            "random": 7, "nyangkut": 8, "bug": 7, "glitch": 7, "solaria": 8,
-            "nasi padang": 8, "password": 7, "yolo": 7,
+            "kocak": 10, "ngakak": 10, "wkwk": 8, "haha": 6, "lucu": 8, "absurd": 9,
+            "random": 7, "nyangkut": 9, "bug": 7, "glitch": 7, "solaria": 8,
+            "nasi padang": 8, "password": 7, "yolo": 7, "[tertawa]": 12,
+            "ketok magic": 9, "lecet dikit": 9, "bocil masker": 10, "bocil hati": 9,
         },
         "default_hook": "MOMEN PALING ABSURD & KOCAK!",
         "category_label": "funny",
@@ -71,24 +72,38 @@ VIRAL_CATEGORIES: Dict[str, Dict[str, Any]] = {
         "default_hook": "FAKTA YANG JARANG ORANG TAHU!",
         "category_label": "insight",
     },
+    "gta_horror_mystery": {
+        "keywords": {
+            "hantu": 14, "horor": 14, "jumpscare": 15, "merinding": 13, "serem": 12,
+            "seram": 12, "setan": 11, "penampakan": 14, "ketrigger": 13, "misteri": 11,
+            "ritual": 13, "satanis": 13, "bigfoot": 13, "alien": 13, "ufo": 13,
+            "portal": 12, "red hulk": 13, "kuburan": 11, "ngeri": 10, "takut": 9,
+            "plot twist": 13, "pengkhianat": 13, "khianat": 12,
+        },
+        "default_hook": "GTA VI JADI GAME HOROR?!",
+        "category_label": "mystery",
+    },
     "gta_mission": {
         "keywords": {
             "misi": 12, "mission": 13, "side mission": 15, "side quest": 15,
             "main quest": 15, "misi utama": 15, "misi sampingan": 15, "misi opsional": 13,
             "kelar misinya": 13, "misi baru": 12, "epic mission": 15, "cutscene": 11,
-            "objective": 12, "target": 8, "checkpoint": 10, "mission passed": 14,
-            "mission failed": 14, "gagal misi": 13, "ulang misi": 12,
-            "jason": 9, "lucia": 9, "vice city": 8, "leonida": 8,
-            "rampok": 11, "ngerampok": 12, "heist": 14, "brankas": 11, "sandera": 11,
-            "nyolong": 10, "bobol": 11, "menyusup": 10, "stealth": 10,
+            "objective": 12, "target": 8, "checkpoint": 11, "mission passed": 14,
+            "mission failed": 14, "gagal misi": 14, "ulang misi": 13, "ulang lagi": 10,
+            "jason": 8, "lucia": 8, "raul": 9, "brian": 8, "vice city": 8, "leonida": 8,
+            "rampok": 11, "ngerampok": 12, "merampok": 12, "heist": 15, "bank": 11,
+            "brankas": 13, "alarm": 12, "sandera": 12, "cctv": 11, "laser": 11,
+            "nyolong": 10, "nyolong mobil": 12, "atm": 10, "diamond": 11, "jewelry": 11,
+            "bobol": 11, "menyusup": 10, "stealth": 10,
             "polisi": 10, "ketahuan": 10, "dikejar": 11, "kabur": 9, "lolos": 10,
             "tembak": 11, "nembak": 11, "ditembak": 11, "tembak-tembakan": 13,
-            "bunuh": 9, "perang": 10, "diserang": 11, "meledak": 11, "bom": 10,
+            "sniper": 13, "helikopter": 13, "bazooka": 12, "tank": 11,
+            "bunuh": 9, "perang": 10, "diserang": 11, "meledak": 11, "bom": 11,
             "busted": 13, "wasted": 13, "ketangkep": 11, "boss": 10, "kartel": 10,
             "geng": 9, "ribut": 9, "berantem": 9, "ngejar": 10, "buntutin": 10,
-            "nipu": 9, "jebakan": 10, "cair": 10,
+            "nipu": 9, "jebakan": 10, "cair": 10, "black bar": 11, "gameplay pertama": 13,
         },
-        "default_hook": "MISI GTA PALING PECAH!",
+        "default_hook": "MISI GTA VI PALING PECAH!",
         "category_label": "mission",
     },
 }
@@ -100,10 +115,16 @@ BORING_FILLER_PHRASES = [
     "adjustnya dulu",
     "setting dulu",
     "cek suara",
+    "cek audio",
     "tes mic",
     "tunggu bentar",
     "kita gym dulu",
     "baru seadanya sih",
+    "absen dulu",
+    "terima kasih sudah nonton",
+    "sampai jumpa di",
+    "tutup live",
+    "pamit dulu",
 ]
 
 GTA_NON_MISSION_FILLER = [
@@ -115,6 +136,15 @@ GTA_NON_MISSION_FILLER = [
     "keliling kota doang",
     "setting grafik",
     "tunggu loading",
+    "belum kebuka",
+    "nunggu dulu ya",
+    "gak sabar rampok",
+    "enggak sabar banget",
+    "lihat belum video",
+    "masih ada misi enggak",
+    "habis misi gua udah tamat",
+    "enggak muat garasi",
+    "jual-jualin",
 ]
 
 
@@ -177,13 +207,31 @@ def _craft_dynamic_hook_and_title(
     full_text = " ".join(str(s.get("text", "")).strip() for s in window_segs).strip()
     low = full_text.lower()
 
-    # Custom high-precision hook banner rules for iconic GTA missions & funny moments
-    if "epic mission" in low or (("tembak" in low or "ditembak" in low or "perang" in low) and ("misi" in low or "mission" in low or "bunuh" in low)):
+    # Custom high-precision hook banner rules for iconic GTA VI missions, heists, horror & funny moments
+    if ("bank" in low and ("rampok" in low or "merampok" in low or "brankas" in low or "alarm" in low or "heist" in low)) or "brankas" in low:
+        hook_banner = "DETIK-DETIK RAMPOK BANK TERBESAR!"
+        title_prefix = "Heist Bank Paling Tegang:"
+    elif "hantu" in low or "horor" in low or "jumpscare" in low or "penampakan" in low or "merinding" in low or ("setan" in low and ("ketrigger" in low or "takut" in low or "keluar" in low)):
+        hook_banner = "GTA VI JADI GAME HOROR?!"
+        title_prefix = "Merinding! Momen Horor GTA VI:"
+    elif "bigfoot" in low or "alien" in low or "ufo" in low or "ritual" in low or "portal" in low or "red hulk" in low:
+        hook_banner = "MISTERI PALING ANEH DI GTA VI!"
+        title_prefix = "Gokil! Misteri Rahasia GTA VI:"
+    elif "sniper" in low or "helikopter" in low or "bazooka" in low:
+        hook_banner = "TEMBAK-TEMBAKAN EPIC DI GTA VI!"
+        title_prefix = "Aksi Perang Misi GTA VI:"
+    elif "epic mission" in low or (("tembak" in low or "ditembak" in low or "perang" in low) and ("misi" in low or "mission" in low or "bunuh" in low)):
         hook_banner = "MISI TEMBAK-TEMBAKAN PALING EPIC!"
         title_prefix = "Misi GTA Pecah Banget:"
+    elif "black bar" in low or "gameplay pertama" in low or ("deg-degan" in low and "main" in low):
+        hook_banner = "MOMEN PERTAMA MAIN GTA VI!"
+        title_prefix = "Hype Parah! Pertama Kali Main GTA VI:"
     elif "side quest" in low or "side mission" in low or "misi opsional" in low or "misi sampingan" in low:
         hook_banner = "SIDE MISSION GTA PALING ABSURD!"
         title_prefix = "Side Mission Kocak di GTA:"
+    elif "gagal misi" in low or "mission failed" in low or "wasted" in low or ("ulang" in low and "mati" in low):
+        hook_banner = "MISI GAGAL TOTAL?! KOCAK PARAH!"
+        title_prefix = "Ngakak! Misi GTA Malah Fail:"
     elif "kelar misinya" in low or "mission passed" in low:
         hook_banner = "MISI SELESAI MALAH PLOT TWIST?!"
         title_prefix = "Ending Misi GTA Paling Kocak:"
@@ -196,42 +244,58 @@ def _craft_dynamic_hook_and_title(
     elif ("kosmetik" in low or "cosmetik" in low or "respray" in low) and "bocil" in low:
         hook_banner = "DEBAT PANAS VS BOCIL LIVE CHAT!"
         title_prefix = "Momen Kocak Debat Sama Bocil Chat:"
-    elif "ngadi-ngadi" in low or "nge-cheat" in low or "ngcheat" in low:
+    elif "ngadi-ngadi" in low or "nge-cheat" in low or "ngcheat" in low or "bocil masker" in low or "bocil hati" in low or ("glitch" in low and "bocil" in low):
         hook_banner = "AUTO NGEGAS! BOCIL NGADI-NGADI!"
         title_prefix = "Ngakak! Streamer Ngegas ke Bocil Chat:"
     elif "diserang" in low or "mekanik gocek" in low or "parkir situ" in low:
         hook_banner = "PANIK DISERANG & MEKANIK GOCEK!"
         title_prefix = "Panik Diserang & Mekanik Gocek:"
-    elif "polisi" in low and ("bannya" in low or "nembak" in low or "ketahuan" in low or "lolos" in low or "kabur" in low):
+    elif "polisi" in low and ("bannya" in low or "nembak" in low or "ketahuan" in low or "lolos" in low or "kabur" in low or "bintang" in low):
         hook_banner = "PANIK DIKEJAR POLISI SAAT MISI!"
         title_prefix = "Tegang! Kejar-Kejaran Polisi di GTA:"
+    elif "atm" in low or "jewelry" in low or "diamond" in low or ("cair" in low and ("rampok" in low or "ngerampok" in low or "nyolong" in low)):
+        hook_banner = "NEKAT RAMPOK! AUTO CAIR?!"
+        title_prefix = "Aksi Rampok Paling Kocak:"
     elif "scam" in low or "hiu" in low or "caper" in low:
         hook_banner = "KENA SCAM BOCIL LIVE CHAT?!"
         title_prefix = "Kena Jebakan Batman Bocil Chat:"
-    elif "solaria" in low or "nasi padang" in low or "paela" in low:
+    elif "solaria" in low or "nasi padang" in low or "paela" in low or "ketok magic" in low or "lecet dikit" in low:
         hook_banner = "MOMEN RANDOM PALING ABSURD!"
         title_prefix = "Reaksi Absurd Paling Ngakak:"
-    elif "jason" in low or "lucia" in low or "rampok" in low or "ngerampok" in low:
-        hook_banner = "AKSI MISI GTA PALING GOKIL!"
-        title_prefix = "Momen Seru Misi GTA:"
+    elif "nyolong mobil" in low or "mobil dewa" in low:
+        hook_banner = "MISI NYOLONG MOBIL DEWA!"
+        title_prefix = "Misi Nyolong Mobil di GTA VI:"
+    elif "[tertawa]" in low and ("[berteriak]" in low or "kocak" in low):
+        hook_banner = "NGAKAK PARAH SAAT MISI GTA!"
+        title_prefix = "Momen Paling Ngakak di GTA VI:"
+    elif "jason" in low or "lucia" in low or "raul" in low or "rampok" in low or "ngerampok" in low:
+        hook_banner = "AKSI MISI GTA VI PALING GOKIL!"
+        title_prefix = "Momen Seru Misi GTA VI:"
     else:
         hook_banner = VIRAL_CATEGORIES.get(cat_key, VIRAL_CATEGORIES["shock_panic"])["default_hook"]
         title_prefix = "Momen Paling Pecah:"
 
-    # Pick the punchiest sentence from the clip to quote in the title
+    # Pick the punchiest clean sentence from the clip to quote in the title (strip YouTube event tags!)
     best_seg_text = ""
     best_seg_sc = -999.0
-    for s in window_segs[:8]:
-        stxt = str(s.get("text", "")).strip()
-        sc = _score_segment_hook_power(stxt)
-        if len(stxt) >= 12 and sc > best_seg_sc:
+    for s in window_segs[:10]:
+        raw_stxt = str(s.get("text", "")).strip()
+        cleaned = re.sub(r"\[[^\]]+\]", "", raw_stxt)
+        cleaned = re.sub(r"\s+", " ", cleaned).strip(" .,")
+        # Drop tiny stray fragment before first sentence boundary (e.g. "that. Eh, ...")
+        m_frag = re.match(r"^[A-Za-z]{1,6}\.\s+(.{10,})$", cleaned)
+        if m_frag:
+            cleaned = m_frag.group(1).strip()
+        sc = _score_segment_hook_power(raw_stxt)
+        if len(cleaned) >= 12 and sc > best_seg_sc:
             best_seg_sc = sc
-            best_seg_text = stxt
+            best_seg_text = cleaned
 
     if not best_seg_text and window_segs:
-        best_seg_text = str(window_segs[0].get("text", "")).strip()
+        fallback = re.sub(r"\[[^\]]+\]", "", str(window_segs[0].get("text", "")))
+        best_seg_text = re.sub(r"\s+", " ", fallback).strip(" .,")
 
-    clean_quote = re.sub(r"\s+", " ", best_seg_text).strip(" .,")
+    clean_quote = best_seg_text
     if len(clean_quote) > 36:
         clean_quote = clean_quote[:34].rstrip() + "..."
 
@@ -322,19 +386,32 @@ def score_multimodal_viral_windows(
                         sc += pts * 0.75  # Strong opening hook bonus!
             cat_scores[cat_key] = sc
 
-        # Special GTA Mission + Momen Kocak Mode:
-        # Strongly prioritize windows that have Active GTA Mission signals AND/OR Comedy/Roast signals!
-        mission_sc = cat_scores.get("gta_mission", 0.0) + cat_scores.get("action_chase", 0.0) * 0.6
-        comedy_sc = cat_scores.get("rage_roast", 0.0) + cat_scores.get("comedy_absurd", 0.0) + cat_scores.get("shock_panic", 0.0) * 0.5
+        # Special GTA Mission + Horror/Mystery + Momen Kocak Mode (V3 calibrated on 22.7h Windah GTA VI):
+        # Strongly prioritize active missions, heists, horror/mystery encounters, & scream/laugh synergy!
+        mission_sc = (
+            cat_scores.get("gta_mission", 0.0)
+            + cat_scores.get("action_chase", 0.0) * 0.65
+            + cat_scores.get("gta_horror_mystery", 0.0) * 1.15
+        )
+        comedy_sc = (
+            cat_scores.get("rage_roast", 0.0)
+            + cat_scores.get("comedy_absurd", 0.0)
+            + cat_scores.get("shock_panic", 0.0) * 0.55
+        )
         if content_type == "gta_mission":
-            # Must be EITHER an active mission moment (mission_sc >= 14) OR an ultra-funny streamer moment (comedy_sc >= 30)
-            if mission_sc < 14.0 and comedy_sc < 30.0:
+            # Skip opening/closing stream warm-up on long streams (>30 min)
+            if n_sec > 1800 and (t0 < 90 or t1 > n_sec - 120):
                 continue
-            # Synergy bonus when BOTH Active Mission AND Momen Kocak happen together!
-            if mission_sc >= 14.0 and comedy_sc >= 12.0:
-                cat_scores["gta_mission"] = cat_scores.get("gta_mission", 0.0) + 28.0
-            elif mission_sc >= 18.0:
-                cat_scores["gta_mission"] = cat_scores.get("gta_mission", 0.0) + 16.0
+            # Must be EITHER an active mission/horror moment (mission_sc >= 16) OR an ultra-funny streamer moment (comedy_sc >= 30)
+            if mission_sc < 16.0 and comedy_sc < 30.0:
+                continue
+            # Synergy bonus when BOTH Active Mission/Horror AND Scream/Laugh/Comedy happen together!
+            if mission_sc >= 16.0 and comedy_sc >= 12.0:
+                dom_key = "gta_horror_mystery" if cat_scores.get("gta_horror_mystery", 0.0) >= cat_scores.get("gta_mission", 0.0) else "gta_mission"
+                cat_scores[dom_key] = cat_scores.get(dom_key, 0.0) + 30.0
+            elif mission_sc >= 20.0:
+                dom_key = "gta_horror_mystery" if cat_scores.get("gta_horror_mystery", 0.0) >= cat_scores.get("gta_mission", 0.0) else "gta_mission"
+                cat_scores[dom_key] = cat_scores.get(dom_key, 0.0) + 16.0
 
         best_cat = max(cat_scores, key=cat_scores.get)
         lex_total = sum(cat_scores.values())
@@ -444,14 +521,40 @@ def score_multimodal_viral_windows(
                 st = max(0.0, snapped_start - 0.25)
                 w_segs = w_segs[best_hook_idx:]
 
-        # Extend end_time to keep target duration & snap to clean sentence end
+        # SMART ENDING SNAP (V3):
+        # Instead of cutting rigidly at target_dur, search [st + min_duration, st + max_duration]
+        # for the strongest natural punchline / sentence / laugh closure so punchlines never get cut off!
         desired_end = min(float(n_sec), st + target_dur)
-        end_cands = [
-            float(s.get("end", desired_end))
-            for s in segments
-            if abs(float(s.get("end", 0)) - desired_end) <= 5.0 and (float(s.get("end", 0)) - st) >= min_duration
-        ]
-        et = min(end_cands, key=lambda x: abs(x - desired_end)) if end_cands else desired_end
+        end_min = st + min_duration
+        end_max = min(float(n_sec), st + max_duration)
+        best_end = desired_end
+        best_end_sc = -999.0
+        for s in segments:
+            s_end = float(s.get("end", 0))
+            if end_min <= s_end <= end_max:
+                stxt = str(s.get("text", "")).strip()
+                dist_pen = abs(s_end - desired_end) * 0.45
+                punct_bonus = 6.0 if stxt.endswith(("!", "?", ".")) else 0.0
+                emotion_bonus = 8.0 if ("[tertawa]" in stxt.lower() or "[berteriak]" in stxt.lower()) else 0.0
+                # Reward ending right as vocal Z-score cools down after an energetic beat
+                idx_e = min(z_1s.size - 1, max(0, int(s_end)))
+                prev_z = float(np.max(z_1s[max(0, idx_e - 3):idx_e + 1])) if z_1s.size > 0 else 0.0
+                next_z = float(z_1s[min(z_1s.size - 1, idx_e + 1)]) if z_1s.size > 0 else 0.0
+                cooldown_bonus = 4.0 if (prev_z > 1.3 and next_z < prev_z - 0.3) else 0.0
+                end_sc = punct_bonus + emotion_bonus + cooldown_bonus - dist_pen
+                if end_sc > best_end_sc:
+                    best_end_sc = end_sc
+                    best_end = s_end + 0.35
+        et = min(end_max, max(end_min, best_end))
+
+        # Re-slice w_segs to reflect snapped [st, et] and re-check strict brand safety on extended tail!
+        final_segs = [s for s in segments if float(s.get("end", 0)) > st and float(s.get("start", 0)) < et]
+        if strict_brand_safe and not is_brand_safe_text(" ".join(str(s.get("text", "")) for s in final_segs)):
+            # Fall back to safe pre-extension end_time
+            et = min(et, win["t1"])
+            final_segs = [s for s in segments if float(s.get("end", 0)) > st and float(s.get("start", 0)) < et]
+        if final_segs:
+            w_segs = final_segs
 
         hook_banner, viral_title, caption = _craft_dynamic_hook_and_title(
             win["best_cat"], w_segs, win["matched_kws"]
