@@ -45,6 +45,7 @@ def init_db():
                 duration REAL DEFAULT 0,
                 is_live INTEGER DEFAULT 0,
                 content_type TEXT DEFAULT 'auto',
+                campaign_preset TEXT DEFAULT 'none',
                 layout_mode TEXT DEFAULT 'auto',
                 subtitle_style TEXT DEFAULT 'karaoke_yellow',
                 facecam_preset TEXT DEFAULT 'auto',
@@ -125,6 +126,11 @@ def init_db():
             );
             """
         )
+
+        # Safe schema migration for existing SQLite databases
+        proj_cols = {row["name"] for row in conn.execute("PRAGMA table_info(projects)").fetchall()}
+        if "campaign_preset" not in proj_cols:
+            conn.execute("ALTER TABLE projects ADD COLUMN campaign_preset TEXT DEFAULT 'none'")
 
         # Seed default settings if missing
         now = _now()
