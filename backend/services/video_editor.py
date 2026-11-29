@@ -236,9 +236,16 @@ def render_vertical_clip(
     words: Optional[List[Dict[str, Any]]] = None,
     hook_text: Optional[str] = None,
     hook_banner_enabled: bool = True,
+    watermark_path: Optional[Path] = None,
+    watermark_width: int = 720,
+    watermark_y: int = 1380,
+    outro_video_path: Optional[Path] = None,
 ) -> Dict[str, Path]:
     """
     Render a broadcast-ready 1080x1920 vertical MP4 clip for TikTok & Instagram Reels!
+    Optionally applies:
+      - Centered TikTok safe-zone campaign watermark on the main clip
+      - Mandatory clean campaign Outro appended at the very end (full duration, ZERO effects/filters)
     """
     clip_dir = CLIPS_DIR / clip_id
     clip_dir.mkdir(parents=True, exist_ok=True)
@@ -264,6 +271,9 @@ def render_vertical_clip(
     has_ass = (subtitle_style != "none" and bool(words)) or (hook_banner_enabled and bool(hook_text))
     ass_filter = f",ass='{ass_escaped}'" if has_ass else ""
 
+    has_wm = bool(watermark_path and Path(watermark_path).exists())
+    has_outro = bool(outro_video_path and Path(outro_video_path).exists())
+
     # 2. Build FFmpeg filter_complex according to layout_mode
     if layout_mode == "gaming_split":
         # Top 62% (1080x1190): Gameplay center/action area
@@ -282,7 +292,7 @@ def render_vertical_clip(
         gp_crop_w = min(src_w, int(src_h * (OUT_W / top_h)))
         gp_crop_x = max(0, (src_w - gp_crop_w) // 2)
 
-        filter_complex = (
+        base_filter = (
             f"[0:v]split=2[v_gp][v_fc];"
             f"[v_gp]crop={gp_crop_w}:{src_h}:{gp_crop_x}:0,scale={OUT_W}:{top_h}:flags=lanczos,setsar=1[top];"
             f"[v_fc]crop={fc_w}:{fc_h}:{fc_x}:{fc_y},"
@@ -290,17 +300,17 @@ def render_vertical_clip(
             f"crop={OUT_W}:{bot_h},setsar=1[bot];"
             f"[top][bot]vstack=inputs=2,"
             f"drawbox=x=0:y={top_h - 4}:w={OUT_W}:h=8:color=0xFFD700@0.85:t=fill"
-            f"{ass_filter}[vout]"
+            f"{ass_filter}[vmain_raw]"
         )
 
     elif layout_mode == "blur_canvas":
         # Full 16:9 video centered over a fast, silky Gaussian-blurred 9:16 background
-        filter_complex = (
+        base_filter = (
             f"[0:v]split=2[bg][fg];"
             f"[bg]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=10:2,scale={OUT_W}:{OUT_H}:flags=bilinear,eq=brightness=-0.08[bg_blur];"
             f"[fg]scale={OUT_W}:-2:flags=lanczos[fg_scaled];"
             f"[bg_blur][fg_scaled]overlay=(W-w)/2:(H-h)/2,setsar=1"
-            f"{ass_filter}[vout]"
+            f"{ass_filter}[vmain_raw]"
         )
 
     else:
@@ -313,21 +323,67 @@ def render_vertical_clip(
         track_points = track_podcast_crop_centers(source_video, start_time, end_time, sample_fps=1.0)
         x_expr = _build_piecewise_crop_x_expr(track_points, src_w, crop_w)
 
-        filter_complex = (
+        base_filter = (
             f"[0:v]crop={crop_w}:{src_h}:'{x_expr}':0,"
             f"scale={OUT_W}:{OUT_H}:flags=lanczos,setsar=1"
-            f"{ass_filter}[vout]"
+            f"{ass_filter}[vmain_raw]"
         )
 
-    # 3. Execute FFmpeg Render (TikTok & IG Reels compliant H.264 Main / AAC 44.1kHz)
+    # 3. Assemble inputs, optional centered safe-zone Watermark, and optional clean Outro concat
     cmd = [
         "ffmpeg", "-y",
         "-ss", f"{start_time:.3f}",
         "-t", f"{duration:.3f}",
         "-i", str(source_video),
+    ]
+    next_input_idx = 1
+    wm_idx: Optional[int] = None
+    outro_idx: Optional[int] = None
+
+    if has_wm:
+        cmd.extend(["-i", str(watermark_path)])
+        wm_idx = next_input_idx
+        next_input_idx += 1
+
+    if has_outro:
+        cmd.extend(["-i", str(outro_video_path)])
+        outro_idx = next_input_idx
+        next_input_idx += 1
+
+    filter_parts = [base_filter]
+
+    if wm_idx is not None:
+        wm_w = max(360, min(900, int(watermark_width)))
+        wm_y = max(120, min(OUT_H - 220, int(watermark_y)))
+        filter_parts.append(
+            f"[{wm_idx}:v]scale={wm_w}:-1:flags=lanczos[wm_scaled];"
+            f"[vmain_raw][wm_scaled]overlay=(W-w)/2:{wm_y},fps=30,format=yuv420p,setsar=1[vmain]"
+        )
+    else:
+        filter_parts.append("[vmain_raw]fps=30,format=yuv420p,setsar=1[vmain]")
+
+    if outro_idx is not None:
+        # Cleanly scale official Outro to 1080x1920 30fps with ZERO editing effects/filters/watermarks
+        filter_parts.append(
+            f"[0:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asetpts=PTS-STARTPTS[amain];"
+            f"[{outro_idx}:v]scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=decrease:flags=lanczos,"
+            f"pad={OUT_W}:{OUT_H}:(ow-iw)/2:(oh-ih)/2,fps=30,format=yuv420p,setsar=1,setpts=PTS-STARTPTS[voutro];"
+            f"[{outro_idx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asetpts=PTS-STARTPTS[aoutro];"
+            f"[vmain]setpts=PTS-STARTPTS[vmain_pts];"
+            f"[vmain_pts][amain][voutro][aoutro]concat=n=2:v=1:a=1[vout][aout]"
+        )
+        audio_map = "[aout]"
+    else:
+        filter_parts.append("[vmain]copy[vout]")
+        audio_map = "0:a?"
+
+    filter_complex = ";".join(filter_parts)
+
+    # 4. Execute FFmpeg Render (TikTok & IG Reels compliant H.264 Main / AAC 44.1kHz)
+    cmd.extend([
         "-filter_complex", filter_complex,
         "-map", "[vout]",
-        "-map", "0:a?",
+        "-map", audio_map,
         "-c:v", "libx264",
         "-preset", "fast",
         "-crf", "21",
@@ -338,12 +394,12 @@ def render_vertical_clip(
         "-ar", "44100",
         "-movflags", "+faststart",
         str(out_video),
-    ]
+    ])
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     if proc.returncode != 0:
         raise RuntimeError(f"FFmpeg render error ({layout_mode}): {proc.stderr[-500:]}")
 
-    # 4. Generate 9:16 Thumbnail from ~25% into the rendered clip
+    # 5. Generate 9:16 Thumbnail from ~25% into the main clip (not the outro!)
     thumb_ts = min(2.0, duration * 0.25)
     subprocess.run(
         [
