@@ -21,7 +21,7 @@ function smartClipsApp() {
     // Create Clip Form
     form: {
       youtube_url: '',
-      content_type: 'auto',
+      content_type: 'gta_mission',
       layout_mode: 'gaming_split',
       subtitle_style: 'karaoke_yellow',
       facecam_preset: 'auto',
@@ -528,7 +528,7 @@ function smartClipsApp() {
       try {
         const payload = {
           youtube_url: this.form.youtube_url.trim(),
-          content_type: this.form.layout_mode === 'gaming_split' ? 'gaming' : (this.form.layout_mode === 'podcast' ? 'podcast' : 'auto'),
+          content_type: this.form.content_type || 'auto',
           layout_mode: this.form.layout_mode,
           subtitle_style: this.form.subtitle_style,
           facecam_preset: this.form.facecam_preset,
