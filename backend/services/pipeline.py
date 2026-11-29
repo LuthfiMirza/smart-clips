@@ -24,6 +24,7 @@ from backend.database import (
 )
 from backend.services.ai_director import find_viral_highlights
 from backend.services.audio_analyzer import analyze_audio_spikes
+from backend.services.campaign_presets import ensure_campaign_assets
 from backend.services.face_tracker import auto_detect_facecam_box
 from backend.services.gta_hud_detector import analyze_gta_mission_hud
 from backend.services.transcriber import transcribe_audio
@@ -202,6 +203,10 @@ def run_vod_pipeline(
         )
 
         # Step 5: AI Viral Director (Gemini 4 Hydrogen / Local Multimodal Heuristic)
+        campaign_id = project.get("campaign_preset") or "none"
+        campaign_assets = ensure_campaign_assets(campaign_id)
+        campaign_preset_cfg = campaign_assets["preset"]
+
         ai_label = "Gemini AI" if settings.get("gemini_api_key", "").strip() else "Mode Lokal (Audio + Chat + Sub)"
         _progress(58, f"{ai_label} sedang memilih {clip_count} momen paling seru...")
         plan = find_viral_highlights(
@@ -216,10 +221,13 @@ def run_vod_pipeline(
             clip_count=clip_count,
             min_duration=min_duration,
             max_duration=max_duration,
+            campaign_preset=campaign_id,
         )
 
         requested_layout = project.get("layout_mode") or "auto"
-        if requested_layout == "auto":
+        if campaign_preset_cfg.get("force_layout"):
+            final_layout = campaign_preset_cfg["force_layout"]
+        elif requested_layout == "auto":
             final_layout = "gaming_split" if plan.detected_content_type in ("gaming", "gta_mission") else "podcast"
         else:
             final_layout = requested_layout
@@ -313,6 +321,10 @@ def run_vod_pipeline(
                         words=shifted_words,
                         hook_text=cand.hook_text,
                         hook_banner_enabled=hook_banner,
+                        watermark_path=campaign_assets["watermark_path"],
+                        watermark_width=campaign_assets["watermark_width"],
+                        watermark_y=campaign_assets["watermark_y"],
+                        outro_video_path=campaign_assets["outro_path"],
                     )
                     if hud_note:
                         update_clip(
@@ -342,6 +354,10 @@ def run_vod_pipeline(
                         words=clip_words,
                         hook_text=cand.hook_text,
                         hook_banner_enabled=hook_banner,
+                        watermark_path=campaign_assets["watermark_path"],
+                        watermark_width=campaign_assets["watermark_width"],
+                        watermark_y=campaign_assets["watermark_y"],
+                        outro_video_path=campaign_assets["outro_path"],
                     )
                     if hud_note:
                         update_clip(
@@ -463,6 +479,10 @@ def reanalyze_project_highlights(
             words = tr.get("words", [])
             update_project(project_id, transcript_json=json.dumps(tr, ensure_ascii=False))
 
+        campaign_id = project.get("campaign_preset") or "none"
+        campaign_assets = ensure_campaign_assets(campaign_id)
+        campaign_preset_cfg = campaign_assets["preset"]
+
         _progress(45, "🧠 AI Viral Director V2 sedang memilih momen dengan Hook 0:00 terkuat...")
         plan = find_viral_highlights(
             segments=segments,
@@ -476,14 +496,18 @@ def reanalyze_project_highlights(
             clip_count=clip_count,
             min_duration=min_duration,
             max_duration=max_duration,
+            campaign_preset=campaign_id,
         )
 
         requested_layout = project.get("layout_mode") or "auto"
-        final_layout = (
-            ("gaming_split" if plan.detected_content_type in ("gaming", "gta_mission") else "podcast")
-            if requested_layout == "auto"
-            else requested_layout
-        )
+        if campaign_preset_cfg.get("force_layout"):
+            final_layout = campaign_preset_cfg["force_layout"]
+        else:
+            final_layout = (
+                ("gaming_split" if plan.detected_content_type in ("gaming", "gta_mission") else "podcast")
+                if requested_layout == "auto"
+                else requested_layout
+            )
         subtitle_style = project.get("subtitle_style") or settings.get("subtitle_style", "karaoke_yellow")
         facecam_box = json.loads(project["facecam_box_json"]) if project.get("facecam_box_json") else {"x": 0.72, "y": 0.62, "w": 0.26, "h": 0.34}
         full_video = Path(project["video_path"]) if project.get("video_path") else None
@@ -560,6 +584,10 @@ def reanalyze_project_highlights(
                     words=shifted_words,
                     hook_text=cand.hook_text,
                     hook_banner_enabled=hook_banner,
+                    watermark_path=campaign_assets["watermark_path"],
+                    watermark_width=campaign_assets["watermark_width"],
+                    watermark_y=campaign_assets["watermark_y"],
+                    outro_video_path=campaign_assets["outro_path"],
                 )
                 if hud_note:
                     update_clip(
@@ -589,6 +617,10 @@ def reanalyze_project_highlights(
                     words=clip_words,
                     hook_text=cand.hook_text,
                     hook_banner_enabled=hook_banner,
+                    watermark_path=campaign_assets["watermark_path"],
+                    watermark_width=campaign_assets["watermark_width"],
+                    watermark_y=campaign_assets["watermark_y"],
+                    outro_video_path=campaign_assets["outro_path"],
                 )
                 if hud_note:
                     update_clip(
@@ -653,6 +685,7 @@ def rerender_existing_clip(clip_id: str) -> Dict[str, Any]:
             pass
 
     update_clip(clip_id, status="rendering")
+    campaign_assets = ensure_campaign_assets(project.get("campaign_preset") or "none")
 
     full_source = Path(project["video_path"]) if project.get("video_path") else None
     if full_source and full_source.exists():
@@ -667,6 +700,10 @@ def rerender_existing_clip(clip_id: str) -> Dict[str, Any]:
             words=words,
             hook_text=clip.get("hook_text"),
             hook_banner_enabled=hook_banner,
+            watermark_path=campaign_assets["watermark_path"],
+            watermark_width=campaign_assets["watermark_width"],
+            watermark_y=campaign_assets["watermark_y"],
+            outro_video_path=campaign_assets["outro_path"],
         )
     else:
         # Turbo mode: fetch exact fresh slice for updated timestamps
@@ -696,6 +733,10 @@ def rerender_existing_clip(clip_id: str) -> Dict[str, Any]:
             words=shifted_words,
             hook_text=clip.get("hook_text"),
             hook_banner_enabled=hook_banner,
+            watermark_path=campaign_assets["watermark_path"],
+            watermark_width=campaign_assets["watermark_width"],
+            watermark_y=campaign_assets["watermark_y"],
+            outro_video_path=campaign_assets["outro_path"],
         )
 
     return update_clip(
