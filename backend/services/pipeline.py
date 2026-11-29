@@ -25,6 +25,7 @@ from backend.database import (
 from backend.services.ai_director import find_viral_highlights
 from backend.services.audio_analyzer import analyze_audio_spikes
 from backend.services.face_tracker import auto_detect_facecam_box
+from backend.services.gta_hud_detector import analyze_gta_mission_hud
 from backend.services.transcriber import transcribe_audio
 from backend.services.video_editor import render_vertical_clip
 from backend.services.youtube_ingestor import (
@@ -219,7 +220,7 @@ def run_vod_pipeline(
 
         requested_layout = project.get("layout_mode") or "auto"
         if requested_layout == "auto":
-            final_layout = "gaming_split" if plan.detected_content_type == "gaming" else "podcast"
+            final_layout = "gaming_split" if plan.detected_content_type in ("gaming", "gta_mission") else "podcast"
         else:
             final_layout = requested_layout
 
@@ -291,6 +292,15 @@ def run_vod_pipeline(
                     ]
                     slice_dur = get_media_duration(slice_path) or (cand.end_time - cand.start_time)
 
+                    # Visual GTA HUD Verification (Objective Subtitle / Minimap GPS / Police / Cutscene)
+                    hud_note = ""
+                    hud_bonus = 0
+                    if plan.detected_content_type == "gta_mission":
+                        hud = analyze_gta_mission_hud(slice_path, 0.0, slice_dur)
+                        if hud.get("visual_tags"):
+                            hud_note = " • 🎮 Visual GTA: " + ", ".join(hud["visual_tags"])
+                            hud_bonus = int(hud.get("hud_bonus") or 0)
+
                     _progress(base_pct + int(18 / total_clips), f"🎬 Auto-Edit 9:16 Klip {idx}/{total_clips}: {cand.title[:32]}...")
                     rendered = render_vertical_clip(
                         source_video=slice_path,
@@ -304,8 +314,22 @@ def run_vod_pipeline(
                         hook_text=cand.hook_text,
                         hook_banner_enabled=hook_banner,
                     )
+                    if hud_note:
+                        update_clip(
+                            clip_id,
+                            reason=f"{cand.reason}{hud_note}",
+                            virality_score=min(99, int(cand.virality_score) + hud_bonus),
+                        )
                 else:
                     assert video_path is not None
+                    hud_note = ""
+                    hud_bonus = 0
+                    if plan.detected_content_type == "gta_mission":
+                        hud = analyze_gta_mission_hud(video_path, cand.start_time, cand.end_time)
+                        if hud.get("visual_tags"):
+                            hud_note = " • 🎮 Visual GTA: " + ", ".join(hud["visual_tags"])
+                            hud_bonus = int(hud.get("hud_bonus") or 0)
+
                     _progress(base_pct, f"🎬 Auto-Edit & Render Klip {idx}/{total_clips}: {cand.title[:35]}...")
                     rendered = render_vertical_clip(
                         source_video=video_path,
@@ -319,6 +343,12 @@ def run_vod_pipeline(
                         hook_text=cand.hook_text,
                         hook_banner_enabled=hook_banner,
                     )
+                    if hud_note:
+                        update_clip(
+                            clip_id,
+                            reason=f"{cand.reason}{hud_note}",
+                            virality_score=min(99, int(cand.virality_score) + hud_bonus),
+                        )
 
                 update_clip(
                     clip_id,
@@ -450,7 +480,7 @@ def reanalyze_project_highlights(
 
         requested_layout = project.get("layout_mode") or "auto"
         final_layout = (
-            ("gaming_split" if plan.detected_content_type == "gaming" else "podcast")
+            ("gaming_split" if plan.detected_content_type in ("gaming", "gta_mission") else "podcast")
             if requested_layout == "auto"
             else requested_layout
         )
@@ -509,6 +539,15 @@ def reanalyze_project_highlights(
                     for w in clip_words
                 ]
                 slice_dur = get_media_duration(slice_path) or (cand.end_time - cand.start_time)
+
+                hud_note = ""
+                hud_bonus = 0
+                if plan.detected_content_type == "gta_mission":
+                    hud = analyze_gta_mission_hud(slice_path, 0.0, slice_dur)
+                    if hud.get("visual_tags"):
+                        hud_note = " • 🎮 Visual GTA: " + ", ".join(hud["visual_tags"])
+                        hud_bonus = int(hud.get("hud_bonus") or 0)
+
                 _progress(base_pct + int(20 / total_clips), f"🎬 Render 9:16 Klip {idx}/{total_clips}: {cand.hook_text}...")
                 rendered = render_vertical_clip(
                     source_video=slice_path,
@@ -522,8 +561,22 @@ def reanalyze_project_highlights(
                     hook_text=cand.hook_text,
                     hook_banner_enabled=hook_banner,
                 )
+                if hud_note:
+                    update_clip(
+                        clip_id,
+                        reason=f"{cand.reason}{hud_note}",
+                        virality_score=min(99, int(cand.virality_score) + hud_bonus),
+                    )
             else:
                 assert full_video is not None
+                hud_note = ""
+                hud_bonus = 0
+                if plan.detected_content_type == "gta_mission":
+                    hud = analyze_gta_mission_hud(full_video, cand.start_time, cand.end_time)
+                    if hud.get("visual_tags"):
+                        hud_note = " • 🎮 Visual GTA: " + ", ".join(hud["visual_tags"])
+                        hud_bonus = int(hud.get("hud_bonus") or 0)
+
                 _progress(base_pct, f"🎬 Render 9:16 Klip {idx}/{total_clips}: {cand.hook_text}...")
                 rendered = render_vertical_clip(
                     source_video=full_video,
@@ -537,6 +590,12 @@ def reanalyze_project_highlights(
                     hook_text=cand.hook_text,
                     hook_banner_enabled=hook_banner,
                 )
+                if hud_note:
+                    update_clip(
+                        clip_id,
+                        reason=f"{cand.reason}{hud_note}",
+                        virality_score=min(99, int(cand.virality_score) + hud_bonus),
+                    )
 
             update_clip(
                 clip_id,
