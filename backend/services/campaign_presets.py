@@ -19,9 +19,10 @@ CAMPAIGNS_DIR.mkdir(parents=True, exist_ok=True)
 
 # Strict Indonesian & English profanity / insult / SARA blocklist for brand-safe campaigns
 BRAND_SAFE_FORBIDDEN_PATTERNS = [
+    r"\[\s*__\s*\]",  # YouTube auto-censored profanity tag ([ __ ])
     r"\banjing\b", r"\banj[i1]ng\b", r"\btolol\b", r"\bgoblok\b", r"\bgoblog\b",
     r"\bbangsat\b", r"\bkentot\b", r"\bngentot\b", r"\bkontol\b", r"\bmemek\b",
-    r"\bjembut\b", r"\bbajingan\b", r"\bjancok\b", r"\bjancuk\b", r"\basu\b",
+    r"\bjembut\b", r"\bbajingan\b", r"\bjancok\b", r"\bjancuk\b", r"\bcuk\b", r"\basu\b",
     r"\bpantek\b", r"\bperek\b", r"\blonte\b", r"\bbabi\b", r"\bmonyet\b",
     r"\bpecun\b", r"\bpelacur\b", r"\bfuck\w*\b", r"\bsh[i1]t\b", r"\bbitch\w*\b",
     r"\bmotherfuck\w*\b", r"\bcunt\b", r"\bnigg\w*\b", r"\bretard\w*\b",
