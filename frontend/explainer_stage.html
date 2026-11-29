@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=540, initial-scale=1.0" />
+<title>SmartClips 3D WebGL Explainer Stage</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 540px;
+    height: 960px;
+    overflow: hidden;
+    background: #0a0d14;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    color: #f8fafc;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage {
+    position: relative;
+    width: 540px;
+    height: 960px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 52%, rgba(30, 41, 59, 0.55) 0%, #090c12 72%);
+  }
+  #webgl-canvas {
+    position: absolute;
+    inset: 0;
+    width: 540px;
+    height: 960px;
+    z-index: 1;
+  }
+  /* Subtle vignette so typography always has studio contrast */
+  #vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(9,12,18,0.88) 0%, rgba(9,12,18,0.18) 32%, rgba(9,12,18,0.05) 62%, rgba(9,12,18,0.92) 100%);
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+  /* Top segmented progress bar */
+  #progress-bar {
+    position: absolute;
+    top: 34px;
+    left: 44px;
+    right: 44px;
+    display: flex;
+    gap: 6px;
+    height: 4px;
+  }
+  .prog-seg {
+    flex: 1;
+    background: rgba(255,255,255,0.16);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent, #38bdf8);
+    border-radius: 99px;
+  }
+  /* Top technical pill badge */
+  #top-badge-wrap {
+    position: absolute;
+    top: 56px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  #top-badge {
+    padding: 5px 16px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1.5px solid var(--accent, #38bdf8);
+    color: #ffffff;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.45);
+  }
+  #top-sub {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+  /* Iconic @hasyaapp Word-by-Word Kinetic Typography + Figma Blue Selection Box */
+  #kinetic-wrap {
+    position: absolute;
+    top: 116px;
+    left: 34px;
+    right: 34px;
+    min-height: 130px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    gap: 9px 10px;
+    text-align: center;
+  }
+  .kw {
+    display: inline-block;
+    font-size: 29px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: rgba(226, 232, 240, 0.45);
+    transform: translateY(10px) scale(0.92);
+    opacity: 0;
+    position: relative;
+    padding: 2px 3px;
+  }
+  .kw.shown {
+    opacity: 1;
+    color: #e2e8f0;
+    transform: translateY(0) scale(1);
+  }
+  .kw.active {
+    color: #ffffff;
+    font-weight: 800;
+    transform: translateY(-1px) scale(1.04);
+  }
+  .kw.figma-box {
+    color: #ffffff;
+    font-weight: 800;
+    padding: 2px 9px;
+    background: rgba(37, 99, 235, 0.34);
+    border: 2px solid #3b82f6;
+    box-shadow: 0 0 24px rgba(59, 130, 246, 0.45);
+  }
+  .kw.figma-box .fh {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    background: #ffffff;
+    border: 1.8px solid #2563eb;
+  }
+  .fh.tl { top: -4.5px; left: -4.5px; }
+  .fh.tr { top: -4.5px; right: -4.5px; }
+  .fh.bl { bottom: -4.5px; left: -4.5px; }
+  .fh.br { bottom: -4.5px; right: -4.5px; }
+
+  /* Dynamic SVG Callout & Telemetry Layer */
+  #hud-svg {
+    position: absolute;
+    inset: 0;
+    width: 540px;
+    height: 960px;
+  }
+  /* Bottom Stat / Spec / Product Card Area */
+  #bottom-panel {
+    position: absolute;
+    left: 36px;
+    right: 36px;
+    bottom: 86px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .stat-card {
+    width: 100%;
+    padding: 16px 20px;
+    border-radius: 20px;
+    background: rgba(15, 20, 32, 0.82);
+    border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(12px);
+    text-align: center;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.5);
+  }
+  .stat-val {
+    font-size: 42px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--accent, #38bdf8);
+    line-height: 1.08;
+  }
+  .stat-lbl {
+    margin-top: 5px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #cbd5e1;
+  }
+  .compare-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .cmp-box {
+    padding: 14px 14px;
+    border-radius: 18px;
+    background: rgba(15, 20, 32, 0.86);
+    text-align: left;
+  }
+  .cmp-box.bad { border: 1.5px solid rgba(239,68,68,0.75); }
+  .cmp-box.good { border: 1.5px solid rgba(52,211,153,0.75); }
+  .cmp-title { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+  .cmp-box.bad .cmp-title { color: #f87171; }
+  .cmp-box.good .cmp-title { color: #34d399; }
+  .cmp-big { font-size: 32px; font-weight: 900; color: #fff; margin: 4px 0; }
+  .cmp-desc { font-size: 11.5px; color: #cbd5e1; line-height: 1.35; }
+
+  .product-panel {
+    width: 100%;
+    padding: 18px 20px;
+    border-radius: 22px;
+    background: rgba(13, 18, 30, 0.88);
+    border: 1.5px solid var(--accent, #38bdf8);
+    box-shadow: 0 14px 40px rgba(0,0,0,0.6);
+  }
+  .prod-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .prod-badge {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: rgba(52, 211, 153, 0.16);
+    border: 1px solid rgba(52, 211, 153, 0.6);
+    color: #6ee7b7;
+  }
+  .prod-price {
+    font-size: 28px;
+    font-weight: 900;
+    color: #facc15;
+  }
+  .prod-name {
+    margin-top: 6px;
+    font-size: 17px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+  .prod-specs {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .spec-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #e2e8f0;
+  }
+  .spec-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34d399;
+    flex-shrink: 0;
+  }
+  .prod-cta {
+    margin-top: 12px;
+    width: 100%;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: #facc15;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-align: center;
+  }
+  .cta-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .cta-btn-p {
+    flex: 1;
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--accent, #38bdf8);
+    color: #090d16;
+    font-size: 12px;
+    font-weight: 900;
+    text-align: center;
+  }
+  .cta-btn-s {
+    flex: 1;
+    padding: 10px;
+    border-radius: 12px;
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+  }
+  #handle-footer {
+    position: absolute;
+    bottom: 44px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: rgba(148, 163, 184, 0.85);
+  }
+  /* Floating Uploaded Product Image (if provided in Product Vault) */
+  #prod-photo-float {
+    position: absolute;
+    top: 295px;
+    left: 50%;
+    width: 260px;
+    height: 220px;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+  }
+  #prod-photo-float img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 20px 30px rgba(0,0,0,0.75));
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="webgl-canvas" width="1080" height="1920"></canvas>
+  <div id="vignette"></div>
+
+  <div id="overlay">
+    <div id="progress-bar"></div>
+    <div id="top-badge-wrap">
+      <div id="top-badge">EXPLAINER</div>
+      <div id="top-sub"></div>
+    </div>
+    <div id="kinetic-wrap"></div>
+    <div id="prod-photo-float"><img id="prod-photo-img" alt="Product" /></div>
+    <svg id="hud-svg" viewBox="0 0 540 960"></svg>
+    <div id="bottom-panel"></div>
+    <div id="handle-footer">@kasustech.id</div>
+  </div>
+</div>
+
+<script src="./vendor/three.min.js"></script>
+<script>
+(() => {
+  let CFG = null;
+  let renderer, scene, camera;
+  let activeMotif = null;
+  let activeGroup = null;
+  let motifState = {};
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function easeOutCubic(x) { return 1 - Math.pow(1 - clamp(x, 0, 1), 3); }
+  function easeInOutSine(x) { return -(Math.cos(Math.PI * clamp(x, 0, 1)) - 1) / 2; }
+
+  function initThree() {
+    const canvas = document.getElementById('webgl-canvas');
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(2);
+    renderer.setSize(540, 960, false);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+
+    scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x090c12, 0.045);
+
+    camera = new THREE.PerspectiveCamera(40, 540 / 960, 0.1, 100);
+    camera.position.set(0, 2.2, 8.2);
+    camera.lookAt(0, 0, 0);
+
+    // 3-Point Dark Studio Lighting Rig
+    const amb = new THREE.AmbientLight(0xdbeafe, 0.55);
+    scene.add(amb);
+
+    const key = new THREE.DirectionalLight(0xffffff, 2.1);
+    key.position.set(5, 8, 6);
+    scene.add(key);
+
+    const rim = new THREE.PointLight(0x38bdf8, 4.5, 22);
+    rim.position.set(-5, 3, -4);
+    scene.add(rim);
+
+    const warm = new THREE.PointLight(0xf97316, 2.2, 18);
+    warm.position.set(4, -1.5, 3);
+    scene.add(warm);
+
+    // Matte Dark Studio Floor + Subtle Grid
+    const floorGeo = new THREE.PlaneGeometry(40, 40);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x0c1018, roughness: 0.72, metalness: 0.18 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -2.35;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(28, 28, 0x1e293b, 0x111827);
+    grid.position.y = -2.34;
+    scene.add(grid);
+  }
+
+  function clearMotif() {
+    if (activeGroup) {
+      scene.remove(activeGroup);
+      activeGroup = null;
+    }
+    motifState = {};
+  }
+
+  function buildMotif(motif, accentHex) {
+    clearMotif();
+    const g = new THREE.Group();
+    const accentCol = new THREE.Color(accentHex || '#38bdf8');
+
+    const matWhite = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.25, metalness: 0.08 });
+    const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.32, metalness: 0.75 });
+    const matGold = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.92 });
+    const matPcb = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.42, metalness: 0.25 });
+    const matCopper = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.3, metalness: 0.85, emissive: 0x7c2d12, emissiveIntensity: 0.65 });
+    const matGlass = new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.26 });
+
+    if (motif === 'circuit_danger') {
+      // 3D Exploding Translucent Charger Shell + Emerald PCB + 300V Arc + 1mm Red Barrier
+      const pcb = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.7, 0.14), matPcb);
+      g.add(pcb);
+
+      // Left HV zone (glowing warm orange/red) vs Right LV zone (cool cyan)
+      const hvZone = new THREE.Mesh(
+        new THREE.BoxGeometry(1.06, 2.3, 0.17),
+        new THREE.MeshStandardMaterial({ color: 0x991b1b, emissive: 0xdc2626, emissiveIntensity: 0.35, roughness: 0.4 })
+      );
+      hvZone.position.set(-0.62, 0, 0.02);
+      g.add(hvZone);
+
+      const lvZone = new THREE.Mesh(
+        new THREE.BoxGeometry(1.06, 2.3, 0.17),
+        new THREE.MeshStandardMaterial({ color: 0x0c4a6e, emissive: 0x0284c7, emissiveIntensity: 0.35, roughness: 0.4 })
+      );
+      lvZone.position.set(0.62, 0, 0.02);
+      g.add(lvZone);
+
+      // 3D Capacitors & Transformer Coil on HV side
+      const cap1 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.72, 24), matDarkMetal);
+      cap1.rotation.x = Math.PI / 2;
+      cap1.position.set(-0.65, 0.55, 0.42);
+      g.add(cap1);
+      const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.06, 24), matGold);
+      capTop.rotation.x = Math.PI / 2;
+      capTop.position.set(-0.65, 0.55, 0.78);
+      g.add(capTop);
+
+      const coil = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.78, 0.65), matCopper);
+      coil.position.set(-0.62, -0.45, 0.38);
+      g.add(coil);
+
+      // Smart IC on LV side with gold pins
+      const ic = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.24), matDarkMetal);
+      ic.position.set(0.62, 0.25, 0.2);
+      g.add(ic);
+      for (let i = -2; i <= 2; i++) {
+        const pinL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.06), matGold);
+        pinL.position.set(0.18, 0.25 + i * 0.13, 0.16);
+        g.add(pinL);
+        const pinR = pinL.clone();
+        pinR.position.x = 1.06;
+        g.add(pinR);
+      }
+
+      // Glowing 1mm Laser Gap Line in center
+      const gapBeam = new THREE.Mesh(
+        new THREE.BoxGeometry(0.05, 2.55, 0.36),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      gapBeam.position.set(0, 0, 0.2);
+      g.add(gapBeam);
+
+      // Exploding outer charger shell halves
+      const shellL = new THREE.Mesh(new THREE.BoxGeometry(1.45, 3.1, 1.3), matGlass);
+      shellL.position.set(-0.75, 0, 0.1);
+      const shellR = new THREE.Mesh(new THREE.BoxGeometry(1.45, 3.1, 1.3), matGlass);
+      shellR.position.set(0.75, 0, 0.1);
+      g.add(shellL, shellR);
+
+      // Animated high-voltage spark orbs jumping near gap
+      const sparks = [];
+      for (let i = 0; i < 14; i++) {
+        const sp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.055, 10, 10),
+          new THREE.MeshBasicMaterial({ color: i % 2 ? 0xfb923c : 0xfef08a })
+        );
+        g.add(sp);
+        sparks.push(sp);
+      }
+      motifState = { shellL, shellR, gapBeam, sparks };
+
+    } else if (motif === 'voltage_flow') {
+      // 3D Power Strip + Translucent Charger + Glowing Copper Coil + Streaming Voltage Orbs
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.65, 2.1), matWhite);
+      strip.position.set(0, -1.6, 0);
+      g.add(strip);
+
+      const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.1, 32), matDarkMetal);
+      socket.position.set(0, -1.26, 0);
+      g.add(socket);
+
+      // Translucent charger body standing on power strip
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.85, 2.1, 1.45), matGlass);
+      body.position.set(0, -0.1, 0);
+      g.add(body);
+
+      // Glowing Copper Transformer Core inside
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 1.25, 28), matCopper);
+      core.position.set(0, -0.15, 0);
+      g.add(core);
+
+      // Top USB-C cable exiting upward
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.4, 16), matWhite);
+      cable.position.set(0, 2.1, 0);
+      g.add(cable);
+
+      const plug = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, 0.28), matWhite);
+      plug.position.set(0, 1.15, 0);
+      g.add(plug);
+
+      // Luminous energy orbs flowing bottom -> blazing orange middle -> cool emerald top
+      const orbs = [];
+      for (let i = 0; i < 18; i++) {
+        const o = new THREE.Mesh(
+          new THREE.SphereGeometry(0.09, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        g.add(o);
+        orbs.push(o);
+      }
+      motifState = { core, orbs };
+
+    } else if (motif === 'gap_compare') {
+      // Dual 3D Macro PCB Cutaways Side-by-Side (1mm Red Danger vs 6mm Green Safe)
+      const leftGrp = new THREE.Group();
+      leftGrp.position.set(-1.55, 0.15, 0);
+      const lBase = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.2, 0.18), matPcb);
+      const lHV = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.9, 0.34), new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, emissiveIntensity: 0.6 }));
+      lHV.position.set(-0.50, 0, 0.15);
+      const lLV = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.9, 0.34), matDarkMetal);
+      lLV.position.set(0.50, 0, 0.15);
+      const lGap = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.0, 0.42), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      lGap.position.set(0, 0, 0.18);
+      leftGrp.add(lBase, lHV, lLV, lGap);
+      g.add(leftGrp);
+
+      const rightGrp = new THREE.Group();
+      rightGrp.position.set(1.55, 0.15, 0);
+      const rBase = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.2, 0.18), matPcb);
+      const rHV = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.9, 0.34), new THREE.MeshStandardMaterial({ color: 0x059669, emissive: 0x047857, emissiveIntensity: 0.5 }));
+      rHV.position.set(-0.68, 0, 0.15);
+      const rLV = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.9, 0.34), matDarkMetal);
+      rLV.position.set(0.68, 0, 0.15);
+      const rBarrier = new THREE.Mesh(new THREE.BoxGeometry(0.54, 2.05, 0.5), new THREE.MeshStandardMaterial({ color: 0x34d399, transparent: true, opacity: 0.45 }));
+      rBarrier.position.set(0, 0, 0.22);
+      rightGrp.add(rBase, rHV, rLV, rBarrier);
+      g.add(rightGrp);
+      motifState = { leftGrp, rightGrp, lGap };
+
+    } else if (motif === 'grid_400') {
+      // ICONIC @hasyaapp 3D MATRIX OF 400 CHARGERS (20 x 20 real 3D rounded blocks!)
+      const boxGeo = new THREE.BoxGeometry(0.32, 0.28, 0.32);
+      const meshes = [];
+      const passedSet = new Set([64, 152, 287]);
+      const fatalSet = new Set([22, 48, 88, 115, 141, 189, 212, 245, 271, 310, 344, 378]);
+
+      const matBase = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.2 });
+      const matPass = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x10b981, emissiveIntensity: 1.4, roughness: 0.15 });
+      const matFatal = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.2, roughness: 0.25 });
+
+      const spacing = 0.44;
+      const offset = (19 * spacing) / 2;
+      for (let r = 0; r < 20; r++) {
+        for (let c = 0; c < 20; c++) {
+          const idx = r * 20 + c;
+          const kind = passedSet.has(idx) ? 'pass' : (fatalSet.has(idx) ? 'fatal' : 'fail');
+          const m = new THREE.Mesh(boxGeo, kind === 'pass' ? matPass : (kind === 'fatal' ? matFatal : matBase));
+          m.position.set(c * spacing - offset, -0.4, r * spacing - offset);
+          m.userData = { idx, r, c, kind };
+          g.add(m);
+          meshes.push(m);
+        }
+      }
+      g.rotation.x = 0.38;
+      motifState = { meshes };
+
+    } else if (motif === 'charging_curve') {
+      // 3D Smartphone on Studio Desk + Glowing Cable + Animated Screen
+      const phone = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.15, 4.15, 0.22), matDarkMetal);
+      const bezel = new THREE.Mesh(new THREE.BoxGeometry(2.02, 4.0, 0.23), new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.15, metalness: 0.3 }));
+      phone.add(body, bezel);
+      // Glowing live battery bar on 3D phone screen
+      const barBg = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.32, 0.25), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+      barBg.position.set(0, 0.2, 0.02);
+      const barFill = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.26, 0.26), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
+      barFill.position.set(0, 0.2, 0.03);
+      phone.add(barBg, barFill);
+
+      // Plugged cable at bottom
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 16), matWhite);
+      cable.position.set(0, -3.15, 0);
+      phone.add(cable);
+      phone.position.set(0, 0.45, 0);
+      g.add(phone);
+      motifState = { phone, barFill };
+
+    } else if (motif === 'chip_shield') {
+      // 3D Levitating Smart Protection IC + 3 Expanding Holographic Shield Rings
+      const chip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 0.32), matDarkMetal);
+      const core = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.36), new THREE.MeshStandardMaterial({ color: accentCol, emissive: accentCol, emissiveIntensity: 0.9 }));
+      const chipGrp = new THREE.Group();
+      chipGrp.add(chip, core);
+      for (let i = -2; i <= 2; i++) {
+        const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.32, 0.08), matGold);
+        p1.position.set(i * 0.28, 0.9, 0);
+        const p2 = p1.clone(); p2.position.y = -0.9;
+        chipGrp.add(p1, p2);
+      }
+      g.add(chipGrp);
+
+      const rings = [];
+      for (let i = 0; i < 3; i++) {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(1.45 + i * 0.45, 0.035, 16, 64),
+          new THREE.MeshBasicMaterial({ color: i === 0 ? 0x38bdf8 : 0x34d399, transparent: true, opacity: 0.65 })
+        );
+        g.add(ring);
+        rings.push(ring);
+      }
+      motifState = { chipGrp, rings };
+
+    } else if (motif === 'product_card') {
+      // 3D Revolving Studio Product Pedestal + 3D Charger Block & Braided Cable Loop
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.4, 0.28, 48), matDarkMetal);
+      ped.position.set(0, -1.15, 0);
+      const pedRing = new THREE.Mesh(new THREE.TorusGeometry(2.22, 0.04, 16, 64), new THREE.MeshBasicMaterial({ color: accentCol }));
+      pedRing.rotation.x = Math.PI / 2;
+      pedRing.position.set(0, -1.0, 0);
+      g.add(ped, pedRing);
+
+      const hero = new THREE.Group();
+      hero.position.set(0, 0.15, 0);
+
+      // Hide 3D mockup if real uploaded product photo is shown on top
+      const hasPhoto = Boolean(CFG && CFG.product && CFG.product.image_data_uri);
+      if (!hasPhoto) {
+        const adapter = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 1.35), matWhite);
+        adapter.position.set(-0.75, 0, 0);
+        const port = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.12), matDarkMetal);
+        port.position.set(-0.75, -0.35, 0.66);
+        const prongsL = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.65, 16), matGold);
+        prongsL.rotation.x = Math.PI / 2;
+        prongsL.position.set(-1.05, 0, -0.95);
+        const prongsR = prongsL.clone();
+        prongsR.position.x = -0.45;
+
+        const cableLoop = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.11, 18, 48), matWhite);
+        cableLoop.position.set(1.0, 0, 0);
+        const mfiTag = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.36, 0.18), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x059669, emissiveIntensity: 0.45 }));
+        mfiTag.position.set(1.0, 0, 0.18);
+
+        hero.add(adapter, port, prongsL, prongsR, cableLoop, mfiTag);
+      }
+      g.add(hero);
+      motifState = { hero, pedRing };
+
+    } else {
+      // share_cta: 3D Sleek Floating Matte Smartphone
+      const phone = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.1, 0.22), matDarkMetal);
+      const glowBorder = new THREE.Mesh(new THREE.BoxGeometry(2.28, 4.18, 0.16), new THREE.MeshBasicMaterial({ color: accentCol, transparent: true, opacity: 0.55 }));
+      const pGrp = new THREE.Group();
+      pGrp.add(phone, glowBorder);
+      pGrp.position.set(0, 0.3, 0);
+      g.add(pGrp);
+      motifState = { pGrp };
+    }
+
+    activeGroup = g;
+    activeMotif = motif;
+    scene.add(g);
+  }
+
+  function updateThree(motif, p) {
+    if (!activeGroup) return;
+    if (motif === 'circuit_danger') {
+      const open = easeOutCubic(clamp(p * 2.2, 0, 1));
+      motifState.shellL.position.x = -0.75 - open * 1.15;
+      motifState.shellR.position.x = 0.75 + open * 1.15;
+      activeGroup.rotation.y = -0.35 + p * 0.7;
+      activeGroup.rotation.x = 0.08 * Math.sin(p * Math.PI * 2);
+      motifState.gapBeam.scale.x = 1 + 0.6 * Math.abs(Math.sin(p * Math.PI * 12));
+      motifState.sparks.forEach((sp, i) => {
+        const ph = (p * 3.5 + i * 0.17) % 1;
+        sp.position.set(
+          -0.5 + ph * 0.62 + Math.sin(ph * 18 + i) * 0.1,
+          -1.0 + ((i * 0.37) % 2.0),
+          0.35 + Math.sin(ph * Math.PI) * 0.45
+        );
+        sp.scale.setScalar(0.5 + Math.sin(ph * Math.PI) * 0.9);
+      });
+      camera.position.set(0, 1.3 - p * 0.5, 7.6 - p * 1.1);
+      camera.lookAt(0, 0.1, 0);
+
+    } else if (motif === 'voltage_flow') {
+      activeGroup.rotation.y = -0.45 + p * 0.9;
+      motifState.core.material.emissiveIntensity = 0.55 + 0.65 * Math.abs(Math.sin(p * Math.PI * 6));
+      motifState.orbs.forEach((o, i) => {
+        const ph = (p * 2.4 + i / 18) % 1;
+        const y = -1.4 + ph * 4.2;
+        const rad = ph < 0.62 ? 0.58 : 0.14;
+        const ang = ph * Math.PI * 10 + i;
+        o.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
+        o.material.color.setHex(ph < 0.25 ? 0x94a3b8 : (ph < 0.68 ? 0xfb923c : 0x34d399));
+      });
+      camera.position.set(0, 1.8, 7.8 - p * 0.8);
+      camera.lookAt(0, 0.15, 0);
+
+    } else if (motif === 'gap_compare') {
+      motifState.leftGrp.rotation.y = 0.25 + Math.sin(p * Math.PI * 2) * 0.18;
+      motifState.rightGrp.rotation.y = -0.25 - Math.sin(p * Math.PI * 2) * 0.18;
+      motifState.lGap.scale.x = 1 + 0.7 * Math.abs(Math.sin(p * Math.PI * 10));
+      camera.position.set(0, 1.0, 8.2 - p * 0.7);
+      camera.lookAt(0, 0.1, 0);
+
+    } else if (motif === 'grid_400') {
+      const wave = easeOutCubic(clamp(p * 1.3, 0, 1));
+      motifState.meshes.forEach((m) => {
+        const { kind, r, c } = m.userData;
+        if (kind === 'pass') {
+          m.position.y = -0.4 + wave * 0.95;
+          m.scale.setScalar(1 + wave * 0.25);
+        } else if (kind === 'fatal') {
+          m.position.y = -0.4 + wave * (0.35 + 0.18 * Math.sin(p * Math.PI * 8 + r));
+        } else {
+          m.position.y = -0.4 + Math.sin(p * Math.PI * 2 + (r + c) * 0.25) * 0.04;
+        }
+      });
+      activeGroup.rotation.y = -0.4 + p * 0.55;
+      camera.position.set(0, 5.8 - p * 2.2, 10.6 - p * 2.2);
+      camera.lookAt(0, -0.2, 0);
+
+    } else if (motif === 'charging_curve') {
+      motifState.phone.rotation.y = -0.3 + p * 0.6;
+      const pct = clamp(p * 1.15, 0.05, 1.0);
+      motifState.barFill.scale.x = pct;
+      motifState.barFill.position.x = -0.52 * (1 - pct);
+      motifState.barFill.material.color.setHex(pct < 0.8 ? 0x38bdf8 : 0xfacc15);
+      camera.position.set(0, 1.2, 8.4 - p * 0.7);
+      camera.lookAt(0, 0.3, 0);
+
+    } else if (motif === 'chip_shield') {
+      motifState.chipGrp.rotation.y = p * Math.PI * 2;
+      motifState.chipGrp.rotation.x = Math.sin(p * Math.PI * 2) * 0.25;
+      motifState.rings.forEach((r, i) => {
+        r.rotation.x = p * Math.PI * (1.2 + i * 0.5);
+        r.rotation.y = p * Math.PI * (0.9 - i * 0.3);
+        const s = 0.85 + 0.25 * Math.sin(p * Math.PI * 3 + i);
+        r.scale.setScalar(s);
+      });
+      camera.position.set(0, 1.0, 8.0);
+      camera.lookAt(0, 0, 0);
+
+    } else if (motif === 'product_card') {
+      motifState.hero.rotation.y = -0.5 + p * Math.PI * 1.35;
+      motifState.hero.position.y = 0.35 + Math.sin(p * Math.PI * 2) * 0.14;
+      camera.position.set(0, 1.4, 7.2 - p * 0.5);
+      camera.lookAt(0, 0.1, 0);
+
+    } else if (motifState.pGrp) {
+      motifState.pGrp.rotation.y = -0.35 + p * 0.7;
+      camera.position.set(0, 0.9, 8.0);
+      camera.lookAt(0, 0.2, 0);
+    }
+    renderer.render(scene, camera);
+  }
+
+  function renderKineticWords(sc, localT) {
+    const wrap = document.getElementById('kinetic-wrap');
+    const words = sc.words || [];
+    const hlTokens = (sc.highlight_word || '').toLowerCase().split(/\s+/).map(s => s.replace(/[^a-z0-9]/g, '')).filter(Boolean);
+
+    // Group into punchy 6-word chunks like @hasyaapp so screen stays clean & dynamic
+    const chunkSize = 7;
+    let activeIdx = 0;
+    for (let i = 0; i < words.length; i++) {
+      if (localT >= words[i].start) activeIdx = i;
+    }
+    const chunkIdx = Math.floor(activeIdx / chunkSize);
+    const slice = words.slice(chunkIdx * chunkSize, (chunkIdx + 1) * chunkSize);
+
+    let html = '';
+    for (let i = 0; i < slice.length; i++) {
+      const w = slice[i];
+      const shown = localT >= w.start - 0.04;
+      const isCur = localT >= w.start && localT <= w.end + 0.25;
+      const clean = (w.text || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const isHl = shown && hlTokens.length > 0 && hlTokens.some(ht => ht.length >= 2 && (clean.includes(ht) || ht.includes(clean)) && clean.length >= 2);
+      const cls = ['kw', shown ? 'shown' : '', isCur ? 'active' : '', isHl ? 'figma-box' : ''].join(' ');
+      const handles = isHl ? '<span class="fh tl"></span><span class="fh tr"></span><span class="fh bl"></span><span class="fh br"></span>' : '';
+      html += `<span class="${cls}">${w.text}${handles}</span>`;
+    }
+    wrap.innerHTML = html;
+  }
+
+  function renderHudAndBottom(sc, p) {
+    const svg = document.getElementById('hud-svg');
+    const panel = document.getElementById('bottom-panel');
+    const photoWrap = document.getElementById('prod-photo-float');
+    const photoImg = document.getElementById('prod-photo-img');
+    const motif = (sc.visual_motif || '').toLowerCase();
+    const accent = CFG.brand.accent_color || '#38bdf8';
+
+    svg.innerHTML = '';
+    photoWrap.style.display = 'none';
+
+    // Animated Callout SVG overlays for key scenes
+    if (motif === 'circuit_danger') {
+      const op = easeOutCubic(clamp(p * 2.5, 0, 1));
+      svg.innerHTML = `
+        <g opacity="${op.toFixed(2)}">
+          <line x1="270" y1="470" x2="120" y2="395" stroke="#94a3b8" stroke-width="1.6" />
+          <circle cx="270" cy="470" r="4.5" fill="#facc15" stroke="#fff" stroke-width="1.5" />
+          <text x="58" y="388" fill="#facc15" font-size="15" font-weight="800">1 mm</text>
+          <text x="58" y="405" fill="#cbd5e1" font-size="11">Celah Charger Palsu</text>
+          <line x1="210" y1="530" x2="405" y2="575" stroke="#94a3b8" stroke-width="1.6" />
+          <circle cx="210" cy="530" r="4.5" fill="#f97316" stroke="#fff" stroke-width="1.5" />
+          <text x="412" y="572" fill="#fb923c" font-size="15" font-weight="800">300 V+</text>
+          <text x="412" y="588" fill="#cbd5e1" font-size="11">Tegangan Tinggi</text>
+        </g>`;
+    } else if (motif === 'voltage_flow') {
+      const liveV = Math.round(220 + easeOutCubic(clamp(p * 1.4, 0, 1)) * 91);
+      svg.innerHTML = `
+        <g>
+          <line x1="270" y1="480" x2="115" y2="430" stroke="#94a3b8" stroke-width="1.6" />
+          <circle cx="270" cy="480" r="4.5" fill="#fb923c" />
+          <text x="42" y="424" fill="#fb923c" font-size="22" font-weight="900">${liveV} V</text>
+          <text x="42" y="442" fill="#cbd5e1" font-size="11">220 V AC × √2</text>
+          <line x1="270" y1="355" x2="390" y2="330" stroke="#94a3b8" stroke-width="1.6" />
+          <circle cx="270" cy="355" r="4.5" fill="#34d399" />
+          <text x="398" y="330" fill="#34d399" font-size="18" font-weight="900">5 V DC</text>
+          <text x="398" y="346" fill="#cbd5e1" font-size="11">Aman buat HP</text>
+        </g>`;
+    } else if (motif === 'charging_curve') {
+      const prog = easeOutCubic(clamp(p * 1.25, 0, 1));
+      const dashLen = 360;
+      const pctNum = Math.round(prog * 100);
+      svg.innerHTML = `
+        <g>
+          <rect x="44" y="590" width="452" height="162" rx="18" fill="rgba(12,17,28,0.86)" stroke="rgba(56,189,248,0.45)" stroke-width="1.5" />
+          <text x="64" y="618" fill="#94a3b8" font-size="11" font-weight="700">USB POWER DELIVERY 20W · LIVE CURVE</text>
+          <text x="415" y="622" fill="#34d399" font-size="22" font-weight="900">${pctNum}%</text>
+          <line x1="78" y1="726" x2="466" y2="726" stroke="#334155" stroke-width="1.5" />
+          <path d="M 80 724 Q 185 660 250 644 T 462 630" fill="none" stroke="${accent}" stroke-width="4" stroke-linecap="round"
+                stroke-dasharray="${dashLen}" stroke-dashoffset="${Math.round(dashLen * (1 - prog))}" />
+          <text x="80" y="742" fill="#64748b" font-size="10">0 mnt</text>
+          <text x="215" y="742" fill="#38bdf8" font-size="10" font-weight="700">30 mnt (50%)</text>
+          <text x="412" y="742" fill="#facc15" font-size="10">80% Melambat</text>
+        </g>`;
+    } else if (motif === 'grid_400') {
+      const live400 = Math.round(easeOutCubic(clamp(p * 1.8, 0, 1)) * 400);
+      svg.innerHTML = `
+        <g>
+          <text x="46" y="612" fill="#ffffff" font-size="34" font-weight="900">${live400}</text>
+          <text x="46" y="630" fill="#94a3b8" font-size="11.5" font-weight="600">Charger Palsu Dites Lab UL</text>
+        </g>`;
+    }
+
+    // Bottom Cards
+    if (motif === 'gap_compare') {
+      const l = (sc.compare_left || 'Charger Palsu\nCelah ± 1 mm\nRawan loncat setrum').split('\n');
+      const r = (sc.compare_right || 'Standar Resmi\nCelah 4 - 6 mm\nIsolasi 3 lapis aman').split('\n');
+      panel.innerHTML = `
+        <div class="compare-row">
+          <div class="cmp-box bad">
+            <div class="cmp-title">${l[0]}</div>
+            <div class="cmp-big">1 mm</div>
+            <div class="cmp-desc">${l.slice(1).join('<br/>')}</div>
+          </div>
+          <div class="cmp-box good">
+            <div class="cmp-title">${r[0]}</div>
+            <div class="cmp-big">6 mm</div>
+            <div class="cmp-desc">${r.slice(1).join('<br/>')}</div>
+          </div>
+        </div>`;
+    } else if (motif === 'product_card') {
+      const pr = CFG.product || {};
+      if (pr.image_data_uri) {
+        photoImg.src = pr.image_data_uri;
+        photoWrap.style.display = 'flex';
+        const floatY = Math.sin(p * Math.PI * 2) * 8;
+        photoWrap.style.transform = `translate(-50%, ${floatY.toFixed(1)}px) scale(${(0.95 + easeOutCubic(clamp(p * 2.5, 0, 1)) * 0.08).toFixed(3)})`;
+      }
+      const specs = (sc.bullet_points && sc.bullet_points.length ? sc.bullet_points : (pr.key_points || [])).slice(0, 3);
+      panel.innerHTML = `
+        <div class="product-panel">
+          <div class="prod-top">
+            <span class="prod-badge">${pr.badge_text || 'CERTIFIED'}</span>
+            <span class="prod-price">${pr.price_text || sc.stat_value || ''}</span>
+          </div>
+          <div class="prod-name">${pr.name || sc.stat_label || 'Produk Rekomendasi Aman'}</div>
+          <div class="prod-specs">
+            ${specs.map((s, idx) => `<div class="spec-item" style="opacity:${p > 0.12 * (idx + 1) ? 1 : 0.2}"><span class="spec-dot"></span><span>${s}</span></div>`).join('')}
+          </div>
+          <div class="prod-cta">CEK KERANJANG KUNING / LINK DI PROFIL</div>
+        </div>`;
+    } else if (motif === 'share_cta') {
+      panel.innerHTML = `
+        <div class="stat-card">
+          <div class="stat-val" style="font-size:30px;color:#fff">${CFG.brand.handle || '@kasustech.id'}</div>
+          <div class="stat-lbl">${sc.stat_label || 'Follow & kirim ke temanmu biar makin paham!'}</div>
+          <div class="cta-buttons">
+            <div class="cta-btn-p">+ FOLLOW</div>
+            <div class="cta-btn-s">KIRIM KE TEMAN ↗</div>
+          </div>
+        </div>`;
+    } else if (motif === 'charging_curve') {
+      panel.innerHTML = `
+        <div class="stat-card" style="padding:12px 18px">
+          <div class="stat-lbl" style="margin-top:0;color:#e2e8f0;font-weight:600">${sc.stat_label || 'Fast charging aman tanpa bikin baterai drop'}</div>
+        </div>`;
+    } else if (sc.stat_value) {
+      panel.innerHTML = `
+        <div class="stat-card">
+          <div class="stat-val">${sc.stat_value}</div>
+          <div class="stat-lbl">${sc.stat_label || ''}</div>
+        </div>`;
+    } else {
+      panel.innerHTML = '';
+    }
+  }
+
+  window.initStage = (config) => {
+    CFG = config;
+    document.documentElement.style.setProperty('--accent', (config.brand && config.brand.accent_color) || '#38bdf8');
+    document.getElementById('handle-footer').textContent = (config.brand && config.brand.handle) || '@kasustech.id';
+
+    const pb = document.getElementById('progress-bar');
+    pb.innerHTML = (config.scenes || []).map((_, i) => `<div class="prog-seg"><div class="prog-fill" id="pf-${i}"></div></div>`).join('');
+
+    if (!renderer) initThree();
+    return 'READY';
+  };
+
+  window.renderFrame = (globalTime) => {
+    if (!CFG || !CFG.scenes || !CFG.scenes.length) return;
+    // Locate active scene
+    let scIdx = CFG.scenes.length - 1;
+    for (let i = 0; i < CFG.scenes.length; i++) {
+      if (globalTime >= CFG.scenes[i].t_start && globalTime < CFG.scenes[i].t_end) {
+        scIdx = i;
+        break;
+      }
+    }
+    const sc = CFG.scenes[scIdx];
+    const localT = clamp(globalTime - sc.t_start, 0, sc.duration);
+    const p = clamp(localT / Math.max(0.1, sc.duration), 0, 1);
+
+    // Update segmented progress bar
+    for (let i = 0; i < CFG.scenes.length; i++) {
+      const el = document.getElementById(`pf-${i}`);
+      if (!el) continue;
+      el.style.width = i < scIdx ? '100%' : (i === scIdx ? `${(p * 100).toFixed(1)}%` : '0%');
+    }
+
+    document.getElementById('top-badge').textContent = (sc.header_title || 'FAKTA').toUpperCase();
+    document.getElementById('top-sub').textContent = (sc.header_subtitle || '').toUpperCase();
+
+    const motif = (sc.visual_motif || 'circuit_danger').toLowerCase();
+    if (activeMotif !== motif) {
+      buildMotif(motif, (CFG.brand && CFG.brand.accent_color) || '#38bdf8');
+    }
+
+    updateThree(motif, p);
+    renderKineticWords(sc, localT);
+    renderHudAndBottom(sc, p);
+    return scIdx;
+  };
+})();
+</script>
+</body>
+</html>
