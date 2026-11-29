@@ -49,12 +49,35 @@ function smartClipsApp() {
     },
     liveMonitors: [],
 
-    // Projects & Clips State
+    // Projects & Clips State (Clipper Studio)
     projects: [],
     allClips: [],
     activeChannelGroup: 'all',
     clipFilterProjectId: '',
     publishingId: null,
+
+    // AI Explainer & Affiliate Studio State (Separated from Clipper!)
+    brands: [],
+    products: [],
+    explainers: [],
+    explainerBrandFilter: '',
+    explainerSubmitting: false,
+    explainerForm: {
+      brand_id: 'acc_tech',
+      product_id: 'prod_ugreen_20w_mfi',
+      topic: '',
+      reference_notes: '',
+      scene_count: 7,
+      visual_style: 'hasya_dark_studio',
+    },
+    productForm: {
+      brand_id: 'acc_tech',
+      name: '',
+      price_text: '',
+      badge_text: 'CERTIFIED',
+      affiliate_url: '',
+      key_points_text: '',
+    },
 
     // Safe non-null Studio Modal Form (prevents Alpine null x-model crash!)
     studioForm: {
@@ -119,6 +142,9 @@ function smartClipsApp() {
         this.fetchAllClips(),
         this.fetchLiveMonitors(),
         this.fetchSettings(),
+        this.fetchBrands(),
+        this.fetchProducts(),
+        this.fetchExplainers(),
       ]);
 
       this.$nextTick(() => this.renderCharts());
@@ -136,6 +162,7 @@ function smartClipsApp() {
         const hasActiveProj = this.projects.some(p => ['queued', 'processing', 'live_watching'].includes(p.status));
         const hasRenderingClip = this.allClips.some(c => c.status === 'rendering');
         const hasActiveLive = this.liveMonitors.some(m => m.status === 'running');
+        const hasRenderingExplainer = this.explainers.some(e => e.status === 'rendering');
 
         if (hasActiveProj || hasRenderingClip) {
           await Promise.all([this.fetchProjects(), this.fetchAllClips()]);
@@ -143,6 +170,9 @@ function smartClipsApp() {
         }
         if (hasActiveLive || this.activeTab === 'live') {
           await this.fetchLiveMonitors();
+        }
+        if (hasRenderingExplainer) {
+          await this.fetchExplainers();
         }
       }, 3000);
     },
@@ -206,6 +236,11 @@ function smartClipsApp() {
       if (tab === 'clips' || tab === 'overview') this.fetchAllClips();
       if (tab === 'settings') this.fetchSettings();
       if (tab === 'live') this.fetchLiveMonitors();
+      if (['explainer_studio', 'explainer_library', 'product_vault', 'brand_profiles'].includes(tab)) {
+        this.fetchBrands();
+        this.fetchProducts();
+        this.fetchExplainers();
+      }
       if (tab === 'overview') {
         this.$nextTick(() => this.renderCharts());
       }
@@ -809,6 +844,167 @@ function smartClipsApp() {
         this.closeEditModal();
         this.notify(rerender ? 'Sedang merender ulang video 9:16...' : 'Perubahan disimpan!');
         await this.fetchAllClips();
+      } catch (e) {
+        this.notify(e.message, 'error');
+      }
+    },
+
+    // ==================== AI EXPLAINER & AFFILIATE STUDIO METHODS ====================
+
+    async fetchBrands() {
+      try {
+        const res = await fetch('/api/brands');
+        const data = await res.json();
+        this.brands = data.brands || [];
+      } catch (e) {}
+    },
+
+    async fetchProducts() {
+      try {
+        const res = await fetch('/api/products');
+        const data = await res.json();
+        this.products = data.products || [];
+      } catch (e) {}
+    },
+
+    async fetchExplainers() {
+      try {
+        const res = await fetch('/api/explainers');
+        const data = await res.json();
+        this.explainers = data.explainers || [];
+      } catch (e) {}
+    },
+
+    filteredExplainers() {
+      if (!this.explainerBrandFilter) return this.explainers;
+      return this.explainers.filter(e => e.brand_id === this.explainerBrandFilter);
+    },
+
+    fillChargerDemo() {
+      this.explainerForm.brand_id = 'acc_tech';
+      this.explainerForm.product_id = 'prod_ugreen_20w_mfi';
+      this.explainerForm.topic = 'Bahaya Charger iPhone Palsu cuma dipisah celah 1 mm dari listrik 300 volt';
+      this.explainerForm.reference_notes = 'Teardown Ken Shirriff 1mm vs 6mm, tes UL 400 charger palsu cuma 3 lolos, 12 berisiko nyetrum fatal, Power Delivery 50% dalam 30 menit.';
+      this.notify('Contoh @hasyaapp (Charger Palsu → UGREEN Rp279.000) siap digenerate!');
+    },
+
+    async generateExplainer() {
+      if (!this.explainerForm.topic.trim()) return;
+      this.explainerSubmitting = true;
+      try {
+        const res = await fetch('/api/explainers/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            brand_id: this.explainerForm.brand_id || 'acc_tech',
+            product_id: this.explainerForm.product_id || null,
+            topic: this.explainerForm.topic.trim(),
+            reference_notes: this.explainerForm.reference_notes || '',
+            scene_count: Number(this.explainerForm.scene_count) || 7,
+            visual_style: this.explainerForm.visual_style || 'hasya_dark_studio',
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Gagal membuat AI Explainer');
+        this.notify('Storyboard @hasyaapp selesai! Sedang merender MP4 9:16 + Voiceover...');
+        await this.fetchExplainers();
+      } catch (e) {
+        this.notify(e.message, 'error');
+      } finally {
+        this.explainerSubmitting = false;
+      }
+    },
+
+    async deleteExplainer(storyId) {
+      if (!confirm('Hapus video AI Explainer ini?')) return;
+      try {
+        await fetch(`/api/explainers/${storyId}`, { method: 'DELETE' });
+        await this.fetchExplainers();
+        this.notify('Video AI Explainer dihapus.');
+      } catch (e) {
+        this.notify(e.message, 'error');
+      }
+    },
+
+    copyExplainerCaption(exp) {
+      const text = `${exp.caption || ''}\n\n${exp.hashtags || ''}`.trim();
+      navigator.clipboard?.writeText(text).then(() => {
+        this.notify('Caption + Hashtag + Link Affiliate disalin!');
+      }).catch(() => {});
+    },
+
+    async createProduct() {
+      if (!this.productForm.name.trim()) return;
+      const pts = (this.productForm.key_points_text || '')
+        .split(/\n|,/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      try {
+        const res = await fetch('/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            brand_id: this.productForm.brand_id || 'acc_tech',
+            name: this.productForm.name.trim(),
+            price_text: this.productForm.price_text.trim(),
+            badge_text: this.productForm.badge_text.trim() || 'CERTIFIED',
+            affiliate_url: this.productForm.affiliate_url.trim(),
+            key_points: pts,
+          }),
+        });
+        if (!res.ok) throw new Error('Gagal menyimpan produk');
+        this.productForm.name = '';
+        this.productForm.price_text = '';
+        this.productForm.affiliate_url = '';
+        this.productForm.key_points_text = '';
+        await this.fetchProducts();
+        this.notify('Produk berhasil ditambahkan ke Product Vault!');
+      } catch (e) {
+        this.notify(e.message, 'error');
+      }
+    },
+
+    async uploadProductImage(productId, ev) {
+      const file = ev.target?.files?.[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const res = await fetch(`/api/products/${productId}/image`, { method: 'POST', body: fd });
+        if (!res.ok) throw new Error('Gagal upload foto produk');
+        await this.fetchProducts();
+        this.notify('Foto produk berhasil diupload!');
+      } catch (e) {
+        this.notify(e.message, 'error');
+      }
+    },
+
+    async deleteProduct(productId) {
+      if (!confirm('Hapus produk ini dari Product Vault?')) return;
+      try {
+        await fetch(`/api/products/${productId}`, { method: 'DELETE' });
+        await this.fetchProducts();
+        this.notify('Produk dihapus.');
+      } catch (e) {
+        this.notify(e.message, 'error');
+      }
+    },
+
+    async saveBrandProfile(brand) {
+      try {
+        const res = await fetch(`/api/brands/${brand.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            handle: brand.handle,
+            voice_name: brand.voice_name,
+            accent_color: brand.accent_color,
+            affiliate_enabled: Number(brand.affiliate_enabled),
+          }),
+        });
+        if (!res.ok) throw new Error('Gagal menyimpan profil brand');
+        await this.fetchBrands();
+        this.notify(`Brand ${brand.handle} berhasil disimpan!`);
       } catch (e) {
         this.notify(e.message, 'error');
       }
