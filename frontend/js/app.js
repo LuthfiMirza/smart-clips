@@ -22,6 +22,7 @@ function smartClipsApp() {
     form: {
       youtube_url: '',
       content_type: 'gta_mission',
+      campaign_preset: 'motionklip_windah_gtavi',
       layout_mode: 'gaming_split',
       subtitle_style: 'karaoke_yellow',
       facecam_preset: 'auto',
@@ -529,6 +530,7 @@ function smartClipsApp() {
         const payload = {
           youtube_url: this.form.youtube_url.trim(),
           content_type: this.form.content_type || 'auto',
+          campaign_preset: this.form.campaign_preset || 'none',
           layout_mode: this.form.layout_mode,
           subtitle_style: this.form.subtitle_style,
           facecam_preset: this.form.facecam_preset,
