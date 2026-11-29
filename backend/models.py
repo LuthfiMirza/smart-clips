@@ -16,7 +16,8 @@ class InspectURLRequest(BaseModel):
 
 class CreateProjectRequest(BaseModel):
     youtube_url: str
-    content_type: str = Field("auto", description="auto | podcast | gaming")
+    content_type: str = Field("auto", description="auto | podcast | gaming | gta_mission")
+    campaign_preset: str = Field("none", description="none | motionklip_windah_gtavi")
     layout_mode: str = Field("auto", description="auto | podcast | gaming_split | blur_canvas")
     subtitle_style: str = Field("karaoke_yellow", description="karaoke_yellow | karaoke_green | neon_cyan | clean_white | none")
     facecam_preset: str = Field("auto", description="auto | bottom_right | bottom_left | top_right | top_left | custom")
@@ -81,3 +82,71 @@ class HighlightPlan(BaseModel):
     detected_content_type: str = Field(..., description="'podcast' or 'gaming' based on transcript & energy")
     summary: str = Field(..., description="1-sentence summary of the video content")
     clips: List[HighlightCandidate] = Field(..., description="Ranked list of best viral clip moments")
+
+
+# ---- AI Documentary & Affiliate Studio Models ----
+
+class BrandProfileUpdate(BaseModel):
+    name: Optional[str] = None
+    handle: Optional[str] = None
+    niche: Optional[str] = None
+    description: Optional[str] = None
+    bg_color: Optional[str] = None
+    accent_color: Optional[str] = None
+    voice_name: Optional[str] = None
+    voice_rate: Optional[str] = None
+    affiliate_enabled: Optional[int] = None
+    default_hashtags: Optional[str] = None
+
+
+class CreateBrandProfileRequest(BaseModel):
+    name: str
+    handle: str
+    niche: str = "tech"
+    description: str = ""
+    bg_color: str = "#0B1120"
+    accent_color: str = "#FACC15"
+    voice_name: str = "id-ID-ArdiNeural"
+    voice_rate: str = "+5%"
+    affiliate_enabled: int = 1
+    default_hashtags: str = "#cerita #edukasi #fyp"
+
+
+class StoryScene(BaseModel):
+    scene_no: int = Field(..., ge=1, le=20)
+    scene_type: str = Field(..., description="'illustration' | 'dossier' | 'timeline' | 'product_showcase'")
+    header_title: str = Field(..., description="Short bold uppercase documentary header (e.g. 'KASUS NYATA', 'ANALISIS TEKNIS')")
+    header_subtitle: str = Field(..., description="Short typewriter subheader (e.g. 'FAKTA LAPANGAN · INDONESIA')")
+    narration: str = Field(..., description="Natural dramatic Indonesian narrator lines for this scene (12-22 words)")
+    bullet_points: List[str] = Field(default_factory=list, description="2-4 short facts for dossier/timeline/product cards")
+    visual_motif: str = Field("city_night", description="SVG motif fallback: house_night | tech_device | health_body | shield_home | dossier_doc | timeline_cards | warning_spark | product_spot")
+    visual_prompt: str = Field("", description="English 2D flat editorial illustration prompt for Gemini Nano Banana 2.1")
+
+
+class StoryboardPlan(BaseModel):
+    title: str = Field(..., description="Catchy documentary title in Indonesian")
+    hook_summary: str = Field(..., description="1-sentence opening hook")
+    caption: str = Field(..., description="Engaging social media caption with source note & soft CTA")
+    hashtags: List[str] = Field(..., description="5 to 8 relevant hashtags")
+    scenes: List[StoryScene] = Field(..., description="Ordered list of 6 to 10 documentary scenes")
+
+
+class GenerateStoryboardRequest(BaseModel):
+    brand_id: str
+    topic: str
+    reference_notes: str = ""
+    product_id: Optional[str] = None
+    scene_count: int = Field(8, ge=4, le=12)
+    visual_mode: str = Field("auto_hybrid", description="auto_hybrid | dossier_vector | ai_illustrations")
+
+
+class UpdateStoryScenesRequest(BaseModel):
+    title: Optional[str] = None
+    caption: Optional[str] = None
+    hashtags: Optional[str] = None
+    visual_mode: Optional[str] = None
+    voice_name: Optional[str] = None
+    voice_rate: Optional[str] = None
+    scenes: Optional[List[StoryScene]] = None
+
+
