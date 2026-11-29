@@ -35,25 +35,31 @@ _FORBIDDEN_REGEX = re.compile("|".join(BRAND_SAFE_FORBIDDEN_PATTERNS), re.IGNORE
 CAMPAIGN_PRESETS: Dict[str, Dict[str, Any]] = {
     "none": {
         "id": "none",
+        "channel_group": "general",
+        "channel_label": "Umum / Bebas",
         "name": "Tanpa Campaign (Bebas)",
         "description": "Render standar tanpa watermark/outro campaign wajib.",
         "required_hashtags": [],
         "required_channel_keyword": "",
         "force_layout": None,
+        "split_top_ratio": 0.62,
         "strict_brand_safe": False,
         "watermark_file": None,
         "watermark_drive_id": None,
         "watermark_width": 720,
-        "watermark_y": 1380,
+        "watermark_y": 340,
         "outro_file": None,
         "outro_drive_id": None,
         "caption_mentions": "",
+        "fallback_urls": [],
         "rules_summary": [],
     },
     "motionklip_windah_gtavi": {
         "id": "motionklip_windah_gtavi",
-        "name": "Motion Klip — Windah GTA VI (Wajib Rule)",
-        "description": "100% patuh brief Motion Klip Windah Basudara GTA VI (Watermark tengah safe-zone, Outro resmi di akhir tanpa efek, Hashtag wajib urut, Filter anti-kata kasar).",
+        "channel_group": "windah",
+        "channel_label": "Windah Basudara",
+        "name": "Windah Basudara — Motion Klip GTA VI",
+        "description": "100% patuh brief Motion Klip Windah Basudara GTA VI (Watermark tengah safe-zone, Outro resmi 4s di akhir tanpa efek, Hashtag wajib urut, Filter anti-kata kasar).",
         "required_hashtags": [
             "#windahbasudara",
             "#GTAVI",
@@ -63,6 +69,7 @@ CAMPAIGN_PRESETS: Dict[str, Dict[str, Any]] = {
         ],
         "required_channel_keyword": "windah",
         "force_layout": "gaming_split",  # Wajib ada Gameplay + Windah!
+        "split_top_ratio": 0.62,
         "strict_brand_safe": True,
         "watermark_file": str(CAMPAIGNS_DIR / "windah_gtavi" / "watermark.png"),
         "watermark_drive_id": "11fqKW4vg-epXZz2LbD2jRMiejeERDIMN",
@@ -74,6 +81,7 @@ CAMPAIGN_PRESETS: Dict[str, Dict[str, Any]] = {
         "outro_file": str(CAMPAIGNS_DIR / "windah_gtavi" / "GTAVI_OutroVideo.mov"),
         "outro_drive_id": "1T1n_ZqvZdfWx_E2ou6nfWfF59eoqQBVm",
         "caption_mentions": "@windahbasudara @rockstargames",
+        "fallback_urls": [],
         "rules_summary": [
             "Hanya Windah Basudara main GTA VI (Wajib Gameplay + Windah)",
             "Watermark Motion Klip di tengah Safe-Zone (bebas UI TikTok & anti-terpotong)",
@@ -82,7 +90,64 @@ CAMPAIGN_PRESETS: Dict[str, Dict[str, Any]] = {
             "Filter Brand-Safe: otomatis blokir kata kasar, hinaan, dan SARA",
         ],
     },
+    "motionklip_efkahfajar_gta6": {
+        "id": "motionklip_efkahfajar_gta6",
+        "channel_group": "efkahfajar",
+        "channel_label": "Efkah Fajar",
+        "name": "Efkah Fajar — Motion Klip GTA 6 & Mabar",
+        "description": "Patuh brief Motion Klip Efkah Fajar: Facecam Efka 50% besar & jelas sebagai highlight utama, Watermark @motion.klip di zona hijau aman, Hashtag wajib urut, sentimen positif & bebas kata kasar.",
+        "required_hashtags": [
+            "#efkahfajar",
+            "#gta6",
+            "#efkahfajarMK",
+            "#motionklip",
+            "#ezklip",
+        ],
+        "required_channel_keyword": "efkah",
+        "force_layout": "gaming_split",  # Wajib tampilkan Facecam Efkah Fajar secara jelas!
+        "split_top_ratio": 0.50,  # 50% Gameplay + 50% Facecam Besar (Efka tetap highlight utama!)
+        "strict_brand_safe": True,
+        "watermark_file": str(CAMPAIGNS_DIR / "efkahfajar_gta6" / "watermark.png"),
+        "watermark_drive_id": "1mwmWHKKgZPs3ZUTtVFqe3GMUvbY7kc9H",
+        # Per official guide (fgQXQW0XgJM): compact centered @motion.klip badge inside green center safe column,
+        # never covered by overlay or TikTok/IG/YT Shorts UI, and never blocking Efka's large 50% facecam.
+        "watermark_width": 360,
+        "watermark_y": 330,
+        "outro_file": None,  # Tidak ada outro wajib di brief Efkah Fajar
+        "outro_drive_id": None,
+        "caption_mentions": "@efkahfajar",
+        "fallback_urls": [
+            "https://www.youtube.com/watch?v=EpuN6qQ_DN0&t=679s",
+            "https://www.youtube.com/watch?v=pffj11h7dco&t=6324s",
+            "https://www.youtube.com/watch?v=OHLg6KJJN4c&t=8697s",
+            "https://www.youtube.com/watch?v=0sHszbNn0v0&t=1057s",
+            "https://www.youtube.com/watch?v=CUv2tJq0rE0",
+            "https://www.youtube.com/watch?v=nzcgfeg_UPo",
+            "https://www.youtube.com/watch?v=ppUGu1IqeuA",
+            "https://www.youtube.com/watch?v=rd_nfqEx68Y&t=2s",
+            "https://www.youtube.com/watch?v=OJbRhOpoRH4&t=2s",
+        ],
+        "rules_summary": [
+            "Facecam Efkah Fajar 50% besar & jelas (Efka highlight utama, minimal 15 dtk)",
+            "Watermark @motion.klip di zona hijau aman (bebas UI TikTok/IG/Shorts)",
+            "Hashtag wajib urut: #efkahfajar #gta6 #efkahfajarMK #motionklip #ezklip",
+            "GTA 6 diutamakan (+9 replay mabar cadangan), sentimen positif & bebas kata kasar",
+            "Tips: Review & polish di Studio Editor sebelum upload (hindari upload mentah)",
+        ],
+    },
 }
+
+
+def resolve_channel_group(campaign_preset: Optional[str] = None, channel_name: Optional[str] = None, title: Optional[str] = None) -> str:
+    """Classify a project/clip into a clean channel group ('windah', 'efkahfajar', or 'general')."""
+    if campaign_preset and campaign_preset in CAMPAIGN_PRESETS and campaign_preset != "none":
+        return CAMPAIGN_PRESETS[campaign_preset]["channel_group"]
+    combined = f"{channel_name or ''} {title or ''}".lower()
+    if "windah" in combined:
+        return "windah"
+    if "efkah" in combined or "efka" in combined:
+        return "efkahfajar"
+    return "general"
 
 
 def get_campaign_preset(preset_id: Optional[str]) -> Dict[str, Any]:
@@ -169,8 +234,9 @@ def ensure_campaign_assets(preset_id: str) -> Dict[str, Any]:
         "preset": preset,
         "watermark_path": wm_path,
         "watermark_width": int(preset.get("watermark_width") or 720),
-        "watermark_y": int(preset.get("watermark_y") or 1380),
+        "watermark_y": int(preset.get("watermark_y") or 340),
         "outro_path": outro_path,
+        "split_top_ratio": float(preset.get("split_top_ratio") or 0.62),
     }
 
 
@@ -182,13 +248,18 @@ def list_campaign_presets_status() -> List[Dict[str, Any]]:
         outro_ok = True if not p.get("outro_file") else Path(p["outro_file"]).exists()
         out.append({
             "id": pid,
+            "channel_group": p.get("channel_group", "general"),
+            "channel_label": p.get("channel_label", "Umum"),
             "name": p["name"],
             "description": p["description"],
             "required_hashtags": p["required_hashtags"],
             "strict_brand_safe": p["strict_brand_safe"],
             "force_layout": p["force_layout"],
+            "split_top_ratio": p.get("split_top_ratio", 0.62),
             "watermark_ready": wm_ok,
             "outro_ready": outro_ok,
+            "has_outro": bool(p.get("outro_file")),
+            "fallback_urls": p.get("fallback_urls", []),
             "rules_summary": p["rules_summary"],
         })
     return out
