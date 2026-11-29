@@ -6,38 +6,60 @@ import uuid
 from pathlib import Path
 from typing import Optional
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.config import CLIPS_DIR, DOWNLOADS_DIR, FACECAM_PRESETS, FRONTEND_DIR, PREVIEWS_DIR
+from backend.config import CLIPS_DIR, DOWNLOADS_DIR, FACECAM_PRESETS, FRONTEND_DIR, PREVIEWS_DIR, PRODUCTS_DIR, STORIES_DIR
 from backend.database import (
+    create_affiliate_product,
+    create_brand_profile,
+    create_explainer_story,
     create_live_monitor,
     create_project,
+    delete_affiliate_product,
+    delete_brand_profile,
     delete_clip,
+    delete_explainer_story,
     delete_project,
+    get_affiliate_product,
     get_all_settings,
+    get_brand_profile,
     get_clip,
+    get_explainer_story,
     get_live_monitor,
     get_project,
     init_db,
+    list_affiliate_products,
+    list_brand_profiles,
     list_clips,
+    list_explainer_stories,
     list_live_monitors,
     list_post_logs,
     list_projects,
+    update_affiliate_product,
+    update_brand_profile,
     update_clip,
+    update_explainer_story,
     update_settings,
 )
 from backend.models import (
+    BrandProfileUpdate,
+    CreateAffiliateProductRequest,
+    CreateBrandProfileRequest,
     CreateProjectRequest,
+    GenerateStoryboardRequest,
     InspectURLRequest,
     PublishClipRequest,
     SettingsUpdateRequest,
     StartLiveMonitorRequest,
     UpdateClipRequest,
+    UpdateStoryScenesRequest,
 )
 from backend.services.campaign_presets import list_campaign_presets_status, resolve_channel_group
+from backend.services.explainer_renderer import render_explainer_story_video
+from backend.services.explainer_script_engine import generate_explainer_storyboard
 from backend.services.live_watcher import start_monitor_thread, stop_monitor_thread
 from backend.services.pipeline import reanalyze_project_highlights, rerender_existing_clip, run_vod_pipeline
 from backend.services.social_poster import publish_clip_multi
@@ -72,6 +94,8 @@ async def disable_static_cache(request, call_next):
 # Mount media & static frontend assets
 app.mount("/media/clips", StaticFiles(directory=str(CLIPS_DIR)), name="media_clips")
 app.mount("/media/previews", StaticFiles(directory=str(PREVIEWS_DIR)), name="media_previews")
+app.mount("/media/products", StaticFiles(directory=str(PRODUCTS_DIR)), name="media_products")
+app.mount("/media/stories", StaticFiles(directory=str(STORIES_DIR)), name="media_stories")
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static_frontend")
 
@@ -418,4 +442,230 @@ def api_get_settings():
 def api_update_settings(req: SettingsUpdateRequest):
     updated = update_settings(req.settings)
     return {"ok": True, "settings": updated}
+
+
+# ==============================================================================
+# AI EXPLAINER & AFFILIATE STUDIO API (Completely Separated from Clipper Studio)
+# ==============================================================================
+
+def _serialize_product(prod: dict) -> dict:
+    item = dict(prod)
+    ip = Path(item.get("image_path") or "")
+    item["image_url"] = f"/media/products/{ip.name}" if ip.exists() and ip.is_file() else ""
+    try:
+        item["key_points"] = json.loads(item.get("key_points_json") or "[]")
+    except Exception:
+        item["key_points"] = []
+    return item
+
+
+def _serialize_explainer(st: dict, brand_map: Optional[dict] = None, prod_map: Optional[dict] = None) -> dict:
+    item = dict(st)
+    sid = item["id"]
+    vp = Path(item.get("video_path") or "")
+    tp = Path(item.get("thumbnail_path") or "")
+    item["video_url"] = f"/media/stories/{sid}/{vp.name}" if vp.exists() and vp.is_file() else ""
+    item["thumbnail_url"] = f"/media/stories/{sid}/{tp.name}" if tp.exists() and tp.is_file() else ""
+    try:
+        item["scenes"] = json.loads(item.get("scenes_json") or "[]")
+    except Exception:
+        item["scenes"] = []
+    if brand_map is not None:
+        b = brand_map.get(item.get("brand_id"), {})
+        item["brand_name"] = b.get("name", item.get("brand_id", ""))
+        item["brand_handle"] = b.get("handle", "")
+    if prod_map is not None and item.get("product_id"):
+        pr = prod_map.get(item["product_id"], {})
+        item["product_name"] = pr.get("name", "")
+        item["product_price"] = pr.get("price_text", "")
+        item["affiliate_url"] = pr.get("affiliate_url", "")
+    return item
+
+
+@app.get("/api/brands")
+def api_list_brands():
+    return {"brands": list_brand_profiles()}
+
+
+@app.post("/api/brands")
+def api_create_brand(req: CreateBrandProfileRequest):
+    bid = f"acc_{uuid.uuid4().hex[:8]}"
+    created = create_brand_profile({
+        "id": bid,
+        "name": req.name.strip(),
+        "handle": req.handle.strip(),
+        "niche": req.niche,
+        "description": req.description,
+        "bg_color": req.bg_color,
+        "accent_color": req.accent_color,
+        "voice_name": req.voice_name,
+        "voice_rate": req.voice_rate,
+        "affiliate_enabled": int(req.affiliate_enabled),
+        "default_hashtags": req.default_hashtags,
+    })
+    return {"ok": True, "brand": created}
+
+
+@app.patch("/api/brands/{brand_id}")
+def api_update_brand(brand_id: str, req: BrandProfileUpdate):
+    if not get_brand_profile(brand_id):
+        raise HTTPException(status_code=404, detail="Brand profile tidak ditemukan")
+    updates = {k: v for k, v in req.model_dump().items() if v is not None}
+    updated = update_brand_profile(brand_id, **updates)
+    return {"ok": True, "brand": updated}
+
+
+@app.delete("/api/brands/{brand_id}")
+def api_delete_brand(brand_id: str):
+    if not get_brand_profile(brand_id):
+        raise HTTPException(status_code=404, detail="Brand profile tidak ditemukan")
+    delete_brand_profile(brand_id)
+    return {"ok": True}
+
+
+@app.get("/api/products")
+def api_list_products(brand_id: Optional[str] = None):
+    prods = [_serialize_product(p) for p in list_affiliate_products(brand_id=brand_id)]
+    return {"products": prods}
+
+
+@app.post("/api/products")
+def api_create_product(req: CreateAffiliateProductRequest):
+    pid = f"prod_{uuid.uuid4().hex[:8]}"
+    created = create_affiliate_product({
+        "id": pid,
+        "brand_id": req.brand_id,
+        "name": req.name.strip(),
+        "price_text": req.price_text.strip(),
+        "key_points_json": json.dumps([k.strip() for k in req.key_points if k.strip()], ensure_ascii=False),
+        "affiliate_url": req.affiliate_url.strip(),
+        "image_path": "",
+        "badge_text": req.badge_text.strip() or "CERTIFIED",
+    })
+    return {"ok": True, "product": _serialize_product(created)}
+
+
+@app.post("/api/products/{product_id}/image")
+async def api_upload_product_image(product_id: str, file: UploadFile = File(...)):
+    prod = get_affiliate_product(product_id)
+    if not prod:
+        raise HTTPException(status_code=404, detail="Produk tidak ditemukan")
+    ext = Path(file.filename or "img.png").suffix.lower()
+    if ext not in {".png", ".jpg", ".jpeg", ".webp"}:
+        ext = ".png"
+    dest = PRODUCTS_DIR / f"{product_id}{ext}"
+    data = await file.read()
+    dest.write_bytes(data)
+    updated = update_affiliate_product(product_id, image_path=str(dest))
+    return {"ok": True, "product": _serialize_product(updated)}
+
+
+@app.delete("/api/products/{product_id}")
+def api_delete_product(product_id: str):
+    prod = get_affiliate_product(product_id)
+    if not prod:
+        raise HTTPException(status_code=404, detail="Produk tidak ditemukan")
+    ip = Path(prod.get("image_path") or "")
+    if ip.exists() and ip.is_file():
+        ip.unlink(missing_ok=True)
+    delete_affiliate_product(product_id)
+    return {"ok": True}
+
+
+@app.get("/api/explainers")
+def api_list_explainers(brand_id: Optional[str] = None):
+    b_map = {b["id"]: b for b in list_brand_profiles()}
+    p_map = {p["id"]: p for p in list_affiliate_products()}
+    items = [_serialize_explainer(s, b_map, p_map) for s in list_explainer_stories(brand_id=brand_id)]
+    return {"explainers": items}
+
+
+@app.post("/api/explainers/generate")
+def api_generate_explainer(req: GenerateStoryboardRequest, background_tasks: BackgroundTasks):
+    brand = get_brand_profile(req.brand_id)
+    if not brand:
+        raise HTTPException(status_code=404, detail="Brand profile tidak ditemukan")
+    product = get_affiliate_product(req.product_id) if req.product_id else None
+    settings = get_all_settings()
+
+    plan = generate_explainer_storyboard(
+        topic=req.topic.strip(),
+        brand=brand,
+        product=product,
+        reference_notes=req.reference_notes,
+        scene_count=req.scene_count,
+        gemini_api_key=settings.get("gemini_api_key", ""),
+        gemini_model=settings.get("gemini_model", "gemini-4-hydrogen"),
+    )
+
+    story_id = f"exp_{uuid.uuid4().hex[:10]}"
+    hashtags_str = " ".join(t if t.startswith("#") else f"#{t.lstrip('#')}" for t in plan.hashtags)
+    created = create_explainer_story({
+        "id": story_id,
+        "brand_id": brand["id"],
+        "product_id": product["id"] if product else "",
+        "topic": req.topic.strip(),
+        "title": plan.title,
+        "hook_line": plan.hook_summary,
+        "caption": plan.caption,
+        "hashtags": hashtags_str,
+        "scenes_json": json.dumps([s.model_dump() for s in plan.scenes], ensure_ascii=False),
+        "visual_style": req.visual_style,
+        "status": "rendering",
+        "progress": 5,
+        "status_message": "Storyboard @hasyaapp selesai! Memulai render video 9:16 + Voiceover...",
+    })
+
+    background_tasks.add_task(render_explainer_story_video, story_id)
+    b_map = {brand["id"]: brand}
+    p_map = {product["id"]: product} if product else {}
+    return {"ok": True, "explainer": _serialize_explainer(created, b_map, p_map)}
+
+
+@app.patch("/api/explainers/{story_id}")
+def api_update_explainer(story_id: str, req: UpdateStoryScenesRequest):
+    if not get_explainer_story(story_id):
+        raise HTTPException(status_code=404, detail="Explainer story tidak ditemukan")
+    upd = {}
+    if req.title is not None:
+        upd["title"] = req.title
+    if req.caption is not None:
+        upd["caption"] = req.caption
+    if req.hashtags is not None:
+        upd["hashtags"] = req.hashtags
+    if req.visual_style is not None:
+        upd["visual_style"] = req.visual_style
+    if req.scenes is not None:
+        upd["scenes_json"] = json.dumps([s.model_dump() for s in req.scenes], ensure_ascii=False)
+    updated = update_explainer_story(story_id, **upd)
+    return {"ok": True, "explainer": _serialize_explainer(updated)}
+
+
+@app.post("/api/explainers/{story_id}/render")
+def api_render_explainer(story_id: str, background_tasks: BackgroundTasks):
+    if not get_explainer_story(story_id):
+        raise HTTPException(status_code=404, detail="Explainer story tidak ditemukan")
+    update_explainer_story(story_id, status="rendering", progress=5, status_message="Menyiapkan ulang render video 9:16...")
+    background_tasks.add_task(render_explainer_story_video, story_id)
+    return {"ok": True}
+
+
+@app.get("/api/explainers/{story_id}/download")
+def api_download_explainer(story_id: str):
+    st = get_explainer_story(story_id)
+    if not st or not st.get("video_path") or not Path(st["video_path"]).exists():
+        raise HTTPException(status_code=404, detail="File video explainer belum tersedia")
+    safe_name = "".join(ch if ch.isalnum() or ch in (" ", "_", "-") else "" for ch in (st.get("title") or story_id))[:50].strip().replace(" ", "_")
+    return FileResponse(path=st["video_path"], media_type="video/mp4", filename=f"AI_Explainer_{safe_name or story_id}.mp4")
+
+
+@app.delete("/api/explainers/{story_id}")
+def api_delete_explainer(story_id: str):
+    if not get_explainer_story(story_id):
+        raise HTTPException(status_code=404, detail="Explainer story tidak ditemukan")
+    sdir = STORIES_DIR / story_id
+    if sdir.exists():
+        shutil.rmtree(sdir, ignore_errors=True)
+    delete_explainer_story(story_id)
+    return {"ok": True}
 
