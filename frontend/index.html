@@ -514,7 +514,17 @@
               </div>
 
               <!-- Dropdown Controls -->
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Focus Deteksi Momen</label>
+                  <select x-model="form.content_type" class="ta-input h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <option value="gta_mission">GTA Mission + Momen Kocak</option>
+                    <option value="auto">Auto AI Detect</option>
+                    <option value="gaming">Gaming &amp; Reaction Umum</option>
+                    <option value="podcast">Podcast / Ngobrol</option>
+                  </select>
+                </div>
+
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Karaoke Subtitle Style</label>
                   <select x-model="form.subtitle_style" class="ta-input h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white">
@@ -1002,6 +1012,6 @@
     </div>
   </dialog>
 
-  <script src="/static/js/app.js?v=20261124-ta2"></script>
+  <script src="/static/js/app.js?v=20261129-gta"></script>
 </body>
 </html>
