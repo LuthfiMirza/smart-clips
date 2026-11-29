@@ -15,7 +15,7 @@ import numpy as np
 
 from google import genai
 from backend.models import HighlightCandidate, HighlightPlan
-from backend.services.campaign_presets import get_campaign_preset, is_brand_safe_text
+from backend.services.campaign_presets import censor_mild_profanity, get_campaign_preset, is_brand_safe_text
 
 # Multi-category Indonesian & English Streamer/Podcast Viral Lexicon
 VIRAL_CATEGORIES: Dict[str, Dict[str, Any]] = {
@@ -584,7 +584,10 @@ def score_multimodal_viral_windows(
         if caption_mentions and caption_mentions not in caption:
             caption = f"{caption} {caption_mentions}"
         if strict_brand_safe:
-            reason = f"{reason} • ✅ Brand-Safe (Bebas Kata Kasar/SARA)"
+            hook_banner = censor_mild_profanity(hook_banner)
+            viral_title = censor_mild_profanity(viral_title)
+            caption = censor_mild_profanity(caption)
+            reason = f"{reason} • ✅ Aman Campaign (Auto-Sensor Teks & Bebas SARA)"
 
         results.append(
             HighlightCandidate(
