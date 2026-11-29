@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from backend.config import CLIPS_DIR
+from backend.services.campaign_presets import censor_mild_profanity
 from backend.services.face_tracker import track_podcast_crop_centers
 from backend.services.youtube_ingestor import get_video_dimensions
 
@@ -111,7 +112,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
     # Add viral Hook Banner at top for the first 4.2 seconds
     if hook_banner_enabled and hook_text and hook_text.strip():
-        clean_hook = _escape_ass(hook_text.strip().upper())
+        clean_hook = _escape_ass(censor_mild_profanity(hook_text.strip()).upper())
         # Wrap long hook into 2 lines max
         hook_words = clean_hook.split()
         if len(hook_words) > 4:
@@ -128,7 +129,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         for w in words:
             ws = float(w.get("start", 0))
             we = float(w.get("end", ws + 0.3))
-            txt = _escape_ass(str(w.get("word", "")))
+            txt = _escape_ass(censor_mild_profanity(str(w.get("word", ""))))
             if not txt:
                 continue
             if we <= clip_start or ws >= clip_end:
