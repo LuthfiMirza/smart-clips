@@ -51,6 +51,14 @@ def _build_local_explainer_storyboard(
                 stat_value="300 V+",
                 stat_label="Tegangan tinggi tepat di dekat kabel HP kamu",
                 visual_motif="circuit_danger",
+                visual_prompt=(
+                    "Photorealistic 3D Blender Octane dark-studio macro hardware teardown render, Apple keynote style. "
+                    "A sleek glossy white rounded smartphone wall charger floating in mid-air with its outer shell cleanly "
+                    "exploded open vertically, revealing a hyper-detailed dark green PCB with wound copper transformer coils, "
+                    "black capacitors, and a silver-pinned silicon microchip. Subtle warm orange glow on the left high-voltage "
+                    "side and cool blue glow on the right side. Seamless deep matte dark charcoal #090c12 background, centered "
+                    "in middle third of vertical 9:16 frame with generous empty dark top and bottom space. Strictly no text or logos."
+                ),
             ),
             StoryScene(
                 scene_no=2,
@@ -62,6 +70,12 @@ def _build_local_explainer_storyboard(
                 stat_value="311 V",
                 stat_label="Lonjakan tegangan internal sebelum diturunkan ke 5V",
                 visual_motif="voltage_flow",
+                visual_prompt=(
+                    "Photorealistic 3D Blender Octane dark-studio product render. A sleek matte-white minimalist power strip "
+                    "on a dark charcoal desk with a frosted translucent rounded USB-C charger plugged in, revealing glowing "
+                    "warm copper transformer coils inside and a crisp white braided USB-C cable curving upward. Seamless deep "
+                    "matte dark charcoal #090c12 background, centered in middle third of 9:16 frame. Strictly no text or labels."
+                ),
             ),
             StoryScene(
                 scene_no=3,
@@ -75,6 +89,12 @@ def _build_local_explainer_storyboard(
                 stat_value="1 mm vs 6 mm",
                 stat_label="Selisih tipis yang menentukan aman atau nyetrum",
                 visual_motif="gap_compare",
+                visual_prompt=(
+                    "Photorealistic 3D macro hardware engineering render of two smartphone charger circuit boards side by side "
+                    "on a dark charcoal #090c12 studio background: left board shows cramped components with warm orange danger "
+                    "glow and tiny gap, right board shows clean wide green isolation barrier with cool emerald glow. Centered "
+                    "in middle third of 9:16 portrait frame. Strictly no text, no numbers, no labels."
+                ),
             ),
             StoryScene(
                 scene_no=4,
@@ -86,6 +106,7 @@ def _build_local_explainer_storyboard(
                 stat_value="3 / 400",
                 stat_label="Cuma 3 unit lolos tes isolasi · 12 berisiko fatal",
                 visual_motif="grid_400",
+                visual_prompt="",
             ),
             StoryScene(
                 scene_no=5,
@@ -97,6 +118,12 @@ def _build_local_explainer_storyboard(
                 stat_value="50% · 30 mnt",
                 stat_label="Fast charging aman tanpa bikin baterai cepat drop",
                 visual_motif="charging_curve",
+                visual_prompt=(
+                    "Photorealistic 3D Blender Octane dark-studio render of a sleek dark titanium flagship smartphone angled "
+                    "on a matte charcoal desk, plugged into a clean white USB-C cable with a subtle emerald-cyan rim glow around "
+                    "the charging port, dark minimalist abstract wallpaper. Seamless #090c12 background, centered in middle third "
+                    "of 9:16 portrait frame. Strictly no text, numbers, or icons."
+                ),
             ),
         ]
         if use_aff:
@@ -113,6 +140,12 @@ def _build_local_explainer_storyboard(
                     stat_label=p_name,
                     bullet_points=p_points[:3],
                     visual_motif="product_card",
+                    visual_prompt=(
+                        f"Photorealistic 3D luxury dark-studio product photography of a sleek compact rounded 20W USB-C GaN "
+                        f"fast charger cube next to a neatly coiled white braided charging cable on a dark matte circular studio "
+                        f"pedestal with soft cyan rim lighting, seamless #090c12 background, centered in middle third of 9:16 frame, "
+                        f"strictly no text or watermarks."
+                    ),
                 )
             )
         scenes.append(
@@ -126,6 +159,11 @@ def _build_local_explainer_storyboard(
                 stat_value="FOLLOW & SHARE",
                 stat_label="Kirim ke teman yang masih pakai charger abal-abal",
                 visual_motif="share_cta",
+                visual_prompt=(
+                    "Photorealistic 3D dark-studio hero render of a sleek dark titanium smartphone resting beside a clean white "
+                    "rounded fast charger on a dark charcoal desk with refined cool blue rim lighting, seamless #090c12 background, "
+                    "centered in middle third of 9:16 frame, strictly no text."
+                ),
             )
         )
         caption = (
@@ -146,6 +184,11 @@ def _build_local_explainer_storyboard(
     # Generic High-Craft @hasyaapp Explainer for ANY topic (Tech, Health, Home, News)
     clean_topic = topic.strip()
     key_focus = clean_topic.split()[0] if clean_topic else "Fakta"
+    studio_suffix = (
+        "Photorealistic 3D Blender Octane dark-studio render, Apple keynote aesthetic, seamless deep matte dark charcoal "
+        "#090c12 background, centered in middle third of vertical 9:16 portrait frame with generous empty dark top and "
+        "bottom space for UI typography, subtle cool rim lighting. Strictly no text, no words, no numbers, no watermarks."
+    )
     scenes = [
         StoryScene(
             scene_no=1,
@@ -157,6 +200,7 @@ def _build_local_explainer_storyboard(
             stat_value="FAKTA #1",
             stat_label=clean_topic[:44],
             visual_motif="circuit_danger",
+            visual_prompt=f"Macro 3D exploded cutaway hardware/object visualization representing '{clean_topic}', dramatic warm amber danger accent on one side and cool blue lighting on the other. {studio_suffix}",
         ),
         StoryScene(
             scene_no=2,
@@ -168,6 +212,7 @@ def _build_local_explainer_storyboard(
             stat_value="3 TAHAP",
             stat_label="Dari pemakaian biasa jadi risiko jangka panjang",
             visual_motif="voltage_flow",
+            visual_prompt=f"Translucent x-ray 3D studio cutaway showing the internal mechanism and energy/material flow of '{clean_topic}' with subtle glowing core. {studio_suffix}",
         ),
         StoryScene(
             scene_no=3,
@@ -181,6 +226,7 @@ def _build_local_explainer_storyboard(
             stat_value="BEDA JAUH",
             stat_label="Tampilan luar mirip, kualitas dalam berbeda total",
             visual_motif="gap_compare",
+            visual_prompt=f"Side-by-side 3D macro studio comparison of a cheap counterfeit vs certified high-quality version of '{clean_topic}', subtle red accent left and emerald accent right. {studio_suffix}",
         ),
         StoryScene(
             scene_no=4,
@@ -192,6 +238,7 @@ def _build_local_explainer_storyboard(
             stat_value="99% GAGAL",
             stat_label="Produk tanpa sertifikasi resmi rawan bermasalah",
             visual_motif="grid_400",
+            visual_prompt="",
         ),
         StoryScene(
             scene_no=5,
@@ -202,6 +249,7 @@ def _build_local_explainer_storyboard(
             highlight_word="resmi",
             bullet_points=p_points[:3],
             visual_motif="chip_shield",
+            visual_prompt=f"Futuristic 3D translucent crystal safety shield and precision protective core representing certified quality for '{clean_topic}', emerald and cyan studio rim glow. {studio_suffix}",
         ),
     ]
     if use_aff:
@@ -218,6 +266,7 @@ def _build_local_explainer_storyboard(
                 stat_label=p_name,
                 bullet_points=p_points[:3],
                 visual_motif="product_card",
+                visual_prompt=f"Luxury dark-studio 3D product photography of '{p_name}' resting on a sleek dark matte circular pedestal with soft cyan-white rim lighting. {studio_suffix}",
             )
         )
     scenes.append(
@@ -231,6 +280,7 @@ def _build_local_explainer_storyboard(
             stat_value="FOLLOW & SHARE",
             stat_label="Biar makin banyak yang paham faktanya!",
             visual_motif="share_cta",
+            visual_prompt=f"Minimalist luxury dark-studio 3D hero composition of '{clean_topic}' with refined cool cyan studio rim lighting. {studio_suffix}",
         )
     )
 
@@ -292,6 +342,7 @@ ATURAN WAJIB GAYA @hasyaapp:
 3. Adegan {scene_count - 1}: {"Gunakan visual_motif='product_card' untuk Soft Affiliate produk di atas + sebutkan harga & fitur proteksinya secara natural." if use_aff else "Rangkum poin proteksi/pelajaran terpenting menggunakan visual_motif='chip_shield'."}
 4. Adegan {scene_count} (cta, visual_motif='share_cta'): Kalimat penutup reflektif yang menyambung ke hook awal + ajakan Follow & kirim ke teman.
 5. Gunakan Bahasa Indonesia percakapan modern yang cerdas, lugas, dan enak didengar saat dibacakan narator TTS.
+6. WAJIB isi `visual_prompt` (Bahasa Inggris, khusus untuk Gemini Nano Banana 2.1 3D Studio Image Gen) di setiap adegan KECUALI `grid_400` (biarkan kosong): deskripsikan objek 3D realistis bergaya Blender/Octane Apple Keynote yang sesuai persis dengan topik adegan, di tengah-tengah frame 9:16 pada latar matte dark charcoal `#090c12` dengan ruang gelap luas di atas dan bawah untuk teks, TANPA teks/angka/logo/watermark apapun!
 """
     try:
         client = genai.Client(api_key=gemini_api_key.strip())
