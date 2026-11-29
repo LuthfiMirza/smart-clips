@@ -52,6 +52,7 @@ function smartClipsApp() {
     // Projects & Clips State
     projects: [],
     allClips: [],
+    activeChannelGroup: 'all',
     clipFilterProjectId: '',
     publishingId: null,
 
@@ -221,8 +222,65 @@ function smartClipsApp() {
       return Math.round(sum / this.allClips.length);
     },
 
+    channelGroups() {
+      return [
+        { id: 'all', label: 'Semua Channel' },
+        { id: 'windah', label: 'Windah Basudara' },
+        { id: 'efkahfajar', label: 'Efkah Fajar' },
+        { id: 'general', label: 'Channel Lain' },
+      ];
+    },
+
+    channelGroupLabel(grp) {
+      if (grp === 'windah') return 'Windah Basudara';
+      if (grp === 'efkahfajar') return 'Efkah Fajar';
+      return 'Umum';
+    },
+
+    channelBadgeClass(grp) {
+      if (grp === 'windah') return 'bg-brand-50 text-brand-600 dark:bg-brand-500/20 dark:text-brand-300';
+      if (grp === 'efkahfajar') return 'bg-purple-50 text-purple-600 dark:bg-purple-500/20 dark:text-purple-300';
+      return 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300';
+    },
+
+    selectCampaignPreset(presetId) {
+      this.form.campaign_preset = presetId;
+      if (presetId === 'motionklip_windah_gtavi') {
+        this.form.content_type = 'gta_mission';
+        this.form.layout_mode = 'gaming_split';
+        this.form.min_duration = 25;
+      } else if (presetId === 'motionklip_efkahfajar_gta6') {
+        this.form.content_type = 'auto';
+        this.form.layout_mode = 'gaming_split';
+        this.form.min_duration = 20;
+      }
+    },
+
+    efkahMabarUrls() {
+      const camp = (this.health.campaigns || []).find(c => c.id === 'motionklip_efkahfajar_gta6');
+      return camp?.fallback_urls || [];
+    },
+
+    projectCountByGroup(grp) {
+      if (grp === 'all') return this.projects.length;
+      return this.projects.filter(p => (p.channel_group || 'general') === grp).length;
+    },
+
+    clipCountByGroup(grp) {
+      if (grp === 'all') return this.allClips.length;
+      return this.allClips.filter(c => (c.channel_group || 'general') === grp).length;
+    },
+
+    filteredProjects() {
+      if (this.activeChannelGroup === 'all') return this.projects;
+      return this.projects.filter(p => (p.channel_group || 'general') === this.activeChannelGroup);
+    },
+
     filteredClips() {
       let list = this.allClips;
+      if (this.activeChannelGroup !== 'all') {
+        list = list.filter(c => (c.channel_group || 'general') === this.activeChannelGroup);
+      }
       if (this.clipFilterProjectId) {
         list = list.filter(c => c.project_id === this.clipFilterProjectId);
       }
@@ -231,13 +289,18 @@ function smartClipsApp() {
         list = list.filter(c =>
           (c.title || '').toLowerCase().includes(q) ||
           (c.hook_text || '').toLowerCase().includes(q) ||
-          (c.category || '').toLowerCase().includes(q)
+          (c.category || '').toLowerCase().includes(q) ||
+          (c.channel_name || '').toLowerCase().includes(q)
         );
       }
       return list;
     },
 
     filterByProject(projectId) {
+      const p = this.projects.find(item => item.id === projectId);
+      if (p && p.channel_group) {
+        this.activeChannelGroup = p.channel_group;
+      }
       this.clipFilterProjectId = projectId;
       this.navigate('clips');
     },
@@ -514,6 +577,13 @@ function smartClipsApp() {
         this.inspectedInfo = data.info;
         if (data.info.suggested_layout) {
           this.form.layout_mode = data.info.suggested_layout;
+        }
+        // Auto-select matching Channel Campaign Preset from inspected YouTube channel!
+        const chLow = `${data.info.channel || ''} ${data.info.title || ''}`.toLowerCase();
+        if (chLow.includes('windah')) {
+          this.selectCampaignPreset('motionklip_windah_gtavi');
+        } else if (chLow.includes('efkah') || chLow.includes('efka')) {
+          this.selectCampaignPreset('motionklip_efkahfajar_gta6');
         }
         this.notify(`Video ditemukan: ${data.info.title.slice(0, 45)}`);
       } catch (e) {
