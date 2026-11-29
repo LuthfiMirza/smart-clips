@@ -17,20 +17,51 @@ from backend.config import DATA_DIR
 CAMPAIGNS_DIR = DATA_DIR / "campaigns"
 CAMPAIGNS_DIR.mkdir(parents=True, exist_ok=True)
 
-# Strict Indonesian & English profanity / insult / SARA blocklist for brand-safe campaigns
+# Hard-block ONLY severe SARA / hate speech / explicit sexual vulgarity that risks instant disqualification.
+# Mild streamer rage/comedy slang (e.g. "cuk", "tolol", "goblok", "anjing", "bacot") is ALLOWED so
+# funny streamer rage clips are NOT lost, and instead gets auto-censored cleanly in subtitles/titles!
 BRAND_SAFE_FORBIDDEN_PATTERNS = [
-    r"\[\s*__\s*\]",  # YouTube auto-censored profanity tag ([ __ ])
-    r"\banjing\b", r"\banj[i1]ng\b", r"\btolol\b", r"\bgoblok\b", r"\bgoblog\b",
-    r"\bbangsat\b", r"\bkentot\b", r"\bngentot\b", r"\bkontol\b", r"\bmemek\b",
-    r"\bjembut\b", r"\bbajingan\b", r"\bjancok\b", r"\bjancuk\b", r"\bcuk\b", r"\basu\b",
-    r"\bpantek\b", r"\bperek\b", r"\blonte\b", r"\bbabi\b", r"\bmonyet\b",
-    r"\bpecun\b", r"\bpelacur\b", r"\bfuck\w*\b", r"\bsh[i1]t\b", r"\bbitch\w*\b",
-    r"\bmotherfuck\w*\b", r"\bcunt\b", r"\bnigg\w*\b", r"\bretard\w*\b",
-    r"\bsara\b", r"\brasis\b", r"\bcina\s+anjing\b", r"\bkafir\b",
-    r"\bsetan\s+lu\b", r"\bbodoh\s+banget\b", r"\bidiot\b", r"\bgeblek\b",
-    r"\bbego\b", r"\bpea\b", r"\bdungu\b", r"\bbacot\b",
+    r"\bkentot\b", r"\bngentot\b", r"\bkontol\b", r"\bmemek\b",
+    r"\bjembut\b", r"\bpantek\b", r"\bperek\b", r"\blonte\b",
+    r"\bpecun\b", r"\bpelacur\b", r"\bmotherfuck\w*\b", r"\bcunt\b",
+    r"\bnigg\w*\b", r"\bsara\b", r"\brasis\b", r"\bcina\s+anjing\b", r"\bkafir\b",
 ]
 _FORBIDDEN_REGEX = re.compile("|".join(BRAND_SAFE_FORBIDDEN_PATTERNS), re.IGNORECASE)
+
+# Soft auto-censor list for on-screen Karaoke subtitles, titles & captions (TikTok anti-shadowban style!)
+_SOFT_CENSOR_RULES = [
+    (re.compile(r"\[\s*__\s*\]", re.IGNORECASE), "***"),
+    (re.compile(r"\banj([i1])ng\b", re.IGNORECASE), "anj*ng"),
+    (re.compile(r"\btolol\b", re.IGNORECASE), "t*lol"),
+    (re.compile(r"\bgoblo([kg])\b", re.IGNORECASE), r"g*blo\1"),
+    (re.compile(r"\bbangsat\b", re.IGNORECASE), "b*ngsat"),
+    (re.compile(r"\bbajingan\b", re.IGNORECASE), "b*jingan"),
+    (re.compile(r"\bjanc([ou])k\b", re.IGNORECASE), r"j*nc\1k"),
+    (re.compile(r"\bcuk\b", re.IGNORECASE), "c*k"),
+    (re.compile(r"\basu\b", re.IGNORECASE), "a*u"),
+    (re.compile(r"\bbacot\b", re.IGNORECASE), "b*cot"),
+    (re.compile(r"\bbego\b", re.IGNORECASE), "b*go"),
+    (re.compile(r"\bfuck(\w*)\b", re.IGNORECASE), r"f*ck\1"),
+    (re.compile(r"\bbitch(\w*)\b", re.IGNORECASE), r"b*tch\1"),
+    (re.compile(r"\bsh[i1]t\b", re.IGNORECASE), "sh*t"),
+]
+
+
+def censor_mild_profanity(text: str) -> str:
+    """Cleanly mask mild streamer rage words (e.g. 'tolol' -> 't*lol') for TikTok-safe subtitles & titles."""
+    if not text:
+        return text
+    out = text
+    for pat, repl in _SOFT_CENSOR_RULES:
+        def _match_case(m, r=repl):
+            res = m.expand(r)
+            if m.group(0).isupper():
+                return res.upper()
+            if m.group(0)[:1].isupper():
+                return res[:1].upper() + res[1:]
+            return res
+        out = pat.sub(_match_case, out)
+    return out
 
 CAMPAIGN_PRESETS: Dict[str, Dict[str, Any]] = {
     "none": {
