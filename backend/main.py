@@ -37,6 +37,7 @@ from backend.models import (
     StartLiveMonitorRequest,
     UpdateClipRequest,
 )
+from backend.services.campaign_presets import list_campaign_presets_status
 from backend.services.live_watcher import start_monitor_thread, stop_monitor_thread
 from backend.services.pipeline import reanalyze_project_highlights, rerender_existing_clip, run_vod_pipeline
 from backend.services.social_poster import publish_clip_multi
@@ -130,7 +131,13 @@ def health_check():
         "instagram_configured": bool(settings.get("instagram_access_token", "").strip() and settings.get("instagram_user_id", "").strip()),
         "facecam_presets": FACECAM_PRESETS,
         "subtitle_styles": list(SUBTITLE_STYLES.keys()) + ["none"],
+        "campaigns": list_campaign_presets_status(),
     }
+
+
+@app.get("/api/campaigns")
+def api_list_campaigns():
+    return {"campaigns": list_campaign_presets_status()}
 
 
 # ---- URL Inspection ----
@@ -171,6 +178,7 @@ def api_create_project(req: CreateProjectRequest, background_tasks: BackgroundTa
         "youtube_url": req.youtube_url.strip(),
         "title": "Memuat informasi video...",
         "content_type": req.content_type,
+        "campaign_preset": req.campaign_preset,
         "layout_mode": req.layout_mode,
         "subtitle_style": req.subtitle_style,
         "facecam_preset": req.facecam_preset,
@@ -193,18 +201,24 @@ def api_create_project(req: CreateProjectRequest, background_tasks: BackgroundTa
 
 
 @app.post("/api/projects/{project_id}/reanalyze")
-def api_reanalyze_project(project_id: str, background_tasks: BackgroundTasks):
+def api_reanalyze_project(
+    project_id: str,
+    background_tasks: BackgroundTasks,
+    campaign_preset: Optional[str] = None,
+):
     proj = get_project(project_id)
     if not proj:
         raise HTTPException(status_code=404, detail="Proyek tidak ditemukan")
     from backend.database import update_project
-    update_project(
-        project_id,
-        status="processing",
-        progress=10,
-        status_message="🎯 Memulai analisis ulang Hook & Momen Viral V2 (tanpa download ulang audio)...",
-        error_message="",
-    )
+    upd = {
+        "status": "processing",
+        "progress": 10,
+        "status_message": "🎯 Memulai analisis ulang Hook & Momen Viral V2 (tanpa download ulang audio)...",
+        "error_message": "",
+    }
+    if campaign_preset:
+        upd["campaign_preset"] = campaign_preset
+    update_project(project_id, **upd)
     background_tasks.add_task(
         reanalyze_project_highlights,
         project_id=project_id,
