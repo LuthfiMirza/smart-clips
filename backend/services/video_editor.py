@@ -82,14 +82,16 @@ def generate_karaoke_ass(
     layout_mode: str = "podcast",
     hook_text: Optional[str] = None,
     hook_banner_enabled: bool = True,
+    split_top_ratio: float = 0.62,
 ) -> Path:
     """
     Generate an Advanced SubStation Alpha (.ass) subtitle file with dynamic
     word-by-word color highlight (Karaoke pop style) + optional viral Hook Banner!
     """
     style = SUBTITLE_STYLES.get(style_name, SUBTITLE_STYLES["karaoke_yellow"])
-    # Place subtitles in the sweet spot: middle seam for gaming_split, lower-third for podcast/blur
-    margin_v = 680 if layout_mode == "gaming_split" else 420
+    # Place subtitles in the sweet spot: right on the split seam for gaming_split, lower-third for podcast/blur
+    top_h_est = int(round(OUT_H * max(0.45, min(0.68, split_top_ratio))))
+    margin_v = max(460, OUT_H - top_h_est - 45) if layout_mode == "gaming_split" else 420
 
     header = f"""[Script Info]
 ScriptType: v4.00+
@@ -238,14 +240,16 @@ def render_vertical_clip(
     hook_banner_enabled: bool = True,
     watermark_path: Optional[Path] = None,
     watermark_width: int = 720,
-    watermark_y: int = 1380,
+    watermark_y: int = 340,
     outro_video_path: Optional[Path] = None,
+    split_top_ratio: float = 0.62,
 ) -> Dict[str, Path]:
     """
     Render a broadcast-ready 1080x1920 vertical MP4 clip for TikTok & Instagram Reels!
     Optionally applies:
       - Centered TikTok safe-zone campaign watermark on the main clip
       - Mandatory clean campaign Outro appended at the very end (full duration, ZERO effects/filters)
+      - Custom gaming_split top/bottom ratio (e.g. 0.50 for 50% prominent streamer facecam highlight)
     """
     clip_dir = CLIPS_DIR / clip_id
     clip_dir.mkdir(parents=True, exist_ok=True)
@@ -266,6 +270,7 @@ def render_vertical_clip(
         layout_mode=layout_mode,
         hook_text=hook_text,
         hook_banner_enabled=hook_banner_enabled,
+        split_top_ratio=split_top_ratio,
     )
     ass_escaped = _escape_ffmpeg_path(out_ass)
     has_ass = (subtitle_style != "none" and bool(words)) or (hook_banner_enabled and bool(hook_text))
@@ -276,11 +281,14 @@ def render_vertical_clip(
 
     # 2. Build FFmpeg filter_complex according to layout_mode
     if layout_mode == "gaming_split":
-        # Top 62% (1080x1190): Gameplay center/action area
-        # Divider 8px dark/gold glow -> Total 1920
-        # Bottom 38% (1080x730): Streamer Facecam crop
-        top_h = 1190
-        bot_h = OUT_H - top_h  # 730
+        # Top (default 62% = 1190px; Efkah highlight mode 50% = 960px): Gameplay center/action area
+        # Divider 8px gold glow -> Total 1920
+        # Bottom (38% or 50%): Streamer Facecam crop
+        clamped_ratio = max(0.45, min(0.68, float(split_top_ratio or 0.62)))
+        top_h = int(round(OUT_H * clamped_ratio))
+        if top_h % 2 != 0:
+            top_h -= 1
+        bot_h = OUT_H - top_h
 
         fc = facecam_box or {"x": 0.72, "y": 0.62, "w": 0.26, "h": 0.34}
         fc_x = max(0, min(src_w - 64, int(float(fc.get("x", 0.72)) * src_w)))
@@ -353,7 +361,7 @@ def render_vertical_clip(
     filter_parts = [base_filter]
 
     if wm_idx is not None:
-        wm_w = max(360, min(900, int(watermark_width)))
+        wm_w = max(220, min(900, int(watermark_width)))
         wm_y = max(120, min(OUT_H - 220, int(watermark_y)))
         filter_parts.append(
             f"[{wm_idx}:v]scale={wm_w}:-1:flags=lanczos[wm_scaled];"
