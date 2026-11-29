@@ -325,6 +325,7 @@ def run_vod_pipeline(
                         watermark_width=campaign_assets["watermark_width"],
                         watermark_y=campaign_assets["watermark_y"],
                         outro_video_path=campaign_assets["outro_path"],
+                        split_top_ratio=campaign_assets["split_top_ratio"],
                     )
                     if hud_note:
                         update_clip(
@@ -358,6 +359,7 @@ def run_vod_pipeline(
                         watermark_width=campaign_assets["watermark_width"],
                         watermark_y=campaign_assets["watermark_y"],
                         outro_video_path=campaign_assets["outro_path"],
+                        split_top_ratio=campaign_assets["split_top_ratio"],
                     )
                     if hud_note:
                         update_clip(
@@ -588,6 +590,7 @@ def reanalyze_project_highlights(
                     watermark_width=campaign_assets["watermark_width"],
                     watermark_y=campaign_assets["watermark_y"],
                     outro_video_path=campaign_assets["outro_path"],
+                    split_top_ratio=campaign_assets["split_top_ratio"],
                 )
                 if hud_note:
                     update_clip(
@@ -621,6 +624,7 @@ def reanalyze_project_highlights(
                     watermark_width=campaign_assets["watermark_width"],
                     watermark_y=campaign_assets["watermark_y"],
                     outro_video_path=campaign_assets["outro_path"],
+                    split_top_ratio=campaign_assets["split_top_ratio"],
                 )
                 if hud_note:
                     update_clip(
@@ -704,6 +708,7 @@ def rerender_existing_clip(clip_id: str) -> Dict[str, Any]:
             watermark_width=campaign_assets["watermark_width"],
             watermark_y=campaign_assets["watermark_y"],
             outro_video_path=campaign_assets["outro_path"],
+            split_top_ratio=campaign_assets["split_top_ratio"],
         )
     else:
         # Turbo mode: fetch exact fresh slice for updated timestamps
@@ -737,6 +742,7 @@ def rerender_existing_clip(clip_id: str) -> Dict[str, Any]:
             watermark_width=campaign_assets["watermark_width"],
             watermark_y=campaign_assets["watermark_y"],
             outro_video_path=campaign_assets["outro_path"],
+            split_top_ratio=campaign_assets["split_top_ratio"],
         )
 
     return update_clip(
