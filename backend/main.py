@@ -37,7 +37,7 @@ from backend.models import (
     StartLiveMonitorRequest,
     UpdateClipRequest,
 )
-from backend.services.campaign_presets import list_campaign_presets_status
+from backend.services.campaign_presets import list_campaign_presets_status, resolve_channel_group
 from backend.services.live_watcher import start_monitor_thread, stop_monitor_thread
 from backend.services.pipeline import reanalyze_project_highlights, rerender_existing_clip, run_vod_pipeline
 from backend.services.social_poster import publish_clip_multi
@@ -94,6 +94,11 @@ def _serialize_project(p: dict) -> dict:
     item = dict(p)
     pp = Path(item.get("preview_frame_path") or "")
     item["preview_frame_url"] = f"/media/previews/{pp.name}" if pp.exists() else ""
+    item["channel_group"] = resolve_channel_group(
+        item.get("campaign_preset"),
+        item.get("channel"),
+        item.get("title"),
+    )
     try:
         item["facecam_box"] = json.loads(item["facecam_box_json"]) if item.get("facecam_box_json") else None
     except Exception:
@@ -278,7 +283,15 @@ def api_delete_project(project_id: str):
 
 @app.get("/api/clips")
 def api_list_clips(project_id: Optional[str] = None):
-    clips = [_serialize_clip(c) for c in list_clips(project_id=project_id)]
+    proj_map = {p["id"]: _serialize_project(p) for p in list_projects(limit=200)}
+    clips = []
+    for c in list_clips(project_id=project_id):
+        sc = _serialize_clip(c)
+        parent = proj_map.get(c["project_id"], {})
+        sc["channel_group"] = parent.get("channel_group", "general")
+        sc["channel_name"] = parent.get("channel") or "YouTube"
+        sc["campaign_preset"] = parent.get("campaign_preset") or "none"
+        clips.append(sc)
     return {"clips": clips}
 
 
